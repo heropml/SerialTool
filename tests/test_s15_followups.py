@@ -712,8 +712,12 @@ def test_ctrl_enter_sends_plain_enter_stays_newline(monkeypatch, tmp_path):
     assert sent == [], "ShortcutOverride 只认领快捷键，不发送"
     sent[:] = []
     w._set_terminal_enabled(True)
+    w.cb_proto.setCurrentText("Virtual")
+    w._update_net_fields()
+    w.open_conn()
+    assert w._is_open()
     term = QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.ControlModifier)
-    assert w.eventFilter(w.txt_send, term) is True
+    assert w.eventFilter(w.txt_terminal, term) is True
     assert sent == [], "终端模式 Ctrl+Enter 应走按键透传，不走 do_send"
     w._close_all_sessions()
 

@@ -200,6 +200,7 @@ from ui import data_options_card as _data_options_card
 from ui import settings_card as _settings_card
 from ui import receive_card as _receive_card
 from ui import send_card as _send_card
+from ui.terminal_input import TerminalLine, qt_text_length
 from ui import sidebar as _sidebar
 from ui import workspace_ui as _workspace_ui
 # Sequence engine limits (S-2: owned by sequence_engine; re-exported for callers).
@@ -980,6 +981,10 @@ class CommTool(SessionHostMixin, QMainWindow):
     def _is_open(self) -> bool:
         """是否已建立连接并可发送（统一状态判断，替代原 self.ser and self.ser.is_open）。"""
         return bool(self.conn and self.conn.is_open)
+
+    def _terminal_input_is_live(self) -> bool:
+        """连接打开时逐键发送，断开时由发送框编辑草稿。"""
+        return self._terminal_on and self._is_open()
 
     def _label_col_width(self) -> int:
         """网络设置左侧标签列宽：按当前语言下各标签的最大实测文本宽度自适应，
@@ -1841,15 +1846,9 @@ class CommTool(SessionHostMixin, QMainWindow):
             return True
         # 逐键直发，预览与普通发送草稿独立。
         # 放在 ↑↓ 历史导航之前：终端里方向键要发 ESC 序列(shell 历史/编辑)，而非翻命令历史。
-        if getattr(self, "_terminal_on", False) and obj is getattr(self, "txt_send", None):
-            if event.type() == QEvent.InputMethod:
-                if event.commitString():
-                    self._edit_terminal_input(0, Qt.NoModifier, event.commitString())
-                event.accept()
-                return True
-            if event.type() == QEvent.KeyPress:
-                self._terminal_key(event)
-                return True
+        if (obj is getattr(self, "txt_terminal", None) and self._terminal_input_is_live()
+                and event.type() == QEvent.KeyPress and self._terminal_key(event)):
+            return True
         # 发送区 ↑↓ 历史导航：仅在 cursor 在首行(↑)/末行(↓)时拦截，否则让 QTextEdit 走默认行内移动
         if obj is getattr(self, "txt_send", None) and event.type() in (
                 QEvent.KeyPress, QEvent.ShortcutOverride):
@@ -4124,6 +4123,7 @@ class CommTool(SessionHostMixin, QMainWindow):
 
     def _update_conn_status(self):
         """刷新状态栏左下角的连接状态文本 + 状态点颜色。"""
+        _send_card.update_editors(self)
         if self.conn is None:
             self.lbl_state.setText(self._t("state_closed"))
             self._set_state_color(opened=False)
@@ -4236,7 +4236,7 @@ class CommTool(SessionHostMixin, QMainWindow):
             self._flush_terminal_echo(session, reset=True)
             session.terminal_input = ("", 0)
             if session is self.active_session():
-                self.txt_terminal.clear()
+                self.txt_terminal.restore_input()
             if not preserve_session_intent:
                 session.period_on = False
             if session._period_timer.isActive():
@@ -9440,10 +9440,11 @@ class CommTool(SessionHostMixin, QMainWindow):
             _log.debug("IME commit failed", exc_info=True)
 
     def _on_send_clicked(self):
-        if self._terminal_on and (not self.txt_terminal.document().isEmpty()
-                                  or self.txt_send.document().isEmpty()):
+        if self._terminal_input_is_live() and (not self.txt_terminal.document().isEmpty()
+                                               or self.txt_send.document().isEmpty()):
+            self._commit_ime_composition()
             self._submit_terminal_line()
-            self.txt_send.setFocus()
+            self.txt_terminal.setFocus()
         else:
             self.do_send()
 
@@ -10705,6 +10706,7 @@ class CommTool(SessionHostMixin, QMainWindow):
         session = self._session_ctx()
         if session is not None:
             self._flush_terminal_echo(session, reset=True)
+            session.terminal_input = ("", 0)
         self._terminal_on = on
         self._term_esc = ""           # 切换时清掉未完成的转义序列残留
         self._term_discard_csi = False
@@ -10724,7 +10726,7 @@ class CommTool(SessionHostMixin, QMainWindow):
         if hasattr(self, "txt_send"):
             if on:
                 self.txt_send.clear()
-            self.txt_terminal.clear()
+            self.txt_terminal.restore_input()
         if on:
             # Entering terminal mode stops ALL sessions' period timers and
             # multi-send cycles (not only the active tab).
@@ -10752,10 +10754,7 @@ class CommTool(SessionHostMixin, QMainWindow):
         实时记录）不动。关闭终端模式后全部恢复可配置。
         冻结视图同样禁用：终端是连续流（回车覆盖 / 光标移动 / 跨块续写），没有块级「追加」这个
         可拦点，冻结会使显示与 _term_* 光标状态机失步。故终端模式下冻结开关不可配。"""
-        if hasattr(self, "txt_send"):
-            ph = "term_send_ph" if on else "send_placeholder"
-            self.txt_send.setProperty("tr_placeholder", ph)
-            self.txt_send.setPlaceholderText(self._t(ph))
+        _send_card.update_editors(self)
         if on and hasattr(self, "sec_send_term"):
             # 正处在终端模式里却把这组折起来 → 找不到怎么退出，故开启时强制展开
             self.sec_send_term.setExpanded(True)
@@ -10830,51 +10829,90 @@ class CommTool(SessionHostMixin, QMainWindow):
     def _terminal_key(self, event):
         key = event.key()
         if key in (Qt.Key_Return, Qt.Key_Enter):
+            self._commit_ime_composition()
             self._submit_terminal_line()
-            return
-        self._edit_terminal_input(key, event.modifiers(), event.text())
+            return True
+        if (key == Qt.Key_C and event.matches(QKeySequence.Copy)
+                and not self.txt_terminal.textCursor().hasSelection()):
+            self._send_terminal_control_key(key)
+            return True
+        if key in (Qt.Key_Up, Qt.Key_Down, Qt.Key_Escape) and event.modifiers() == Qt.NoModifier:
+            self._send_terminal_edit_key(key, "")
+            return True
+        return False
 
-    def _edit_terminal_input(self, key, modifiers, text):
-        data, echo = self._term_key_to_bytes(key, modifiers, text)
-        if not data:
+    def _send_terminal_edit_key(self, key, text):
+        data, _ = self._term_key_to_bytes(key, Qt.NoModifier, text)
+        return bool(data) and self._terminal_send(data)
+
+    def _send_terminal_control_key(self, key):
+        if not self._terminal_input_is_live():
+            return
+        data, _ = self._term_key_to_bytes(key, Qt.ControlModifier, "")
+        if data and self._terminal_send(data) and key == Qt.Key_C:
+            session = self.active_session()
+            session.terminal_echo_state.hide_preview()
+            session.terminal_echo_state.input_start = None
+            session.terminal_input = ("", 0)
+            self.txt_terminal.restore_input()
+
+    def _sync_terminal_cursor(self):
+        if not self._terminal_input_is_live():
+            return
+        editor = self.txt_terminal
+        cursor = editor.textCursor()
+        if cursor.hasSelection() or editor.is_selecting_with_mouse():
             return
         session = self.active_session()
+        text, position = session.terminal_input
+        if cursor.position() == position or editor.toPlainText() != text:
+            return
+        line = TerminalLine(text, position)
+        moved = line.move(cursor.position(), self._send_terminal_edit_key)
+        if self._terminal_input_is_live():
+            session.terminal_input = line.snapshot()
+            if not moved:
+                editor.restore_cursor(session.terminal_input[1])
+
+    def _sync_terminal_text(self):
+        if not self._terminal_input_is_live():
+            return
+        editor = self.txt_terminal
+        session = self.active_session()
         state = session.terminal_echo_state
-        new_line = state.input_start is None
-        state.begin(self.txt_recv.document())
-        if not self._terminal_send(data):
-            if new_line:
-                state.input_start = None
+        text = editor.toPlainText()
+        if text == session.terminal_input[0]:
             return
+        lines = text.split("\n")
+        position = editor.textCursor().position()
+        start = editor.change_position
         state.hide_preview()
-        if data == b"\x03":
-            self.txt_terminal.clear()
-            state.input_start = None
-            return
-        cur = self.txt_terminal.textCursor()
-        if key == Qt.Key_Backspace:
-            cur.deletePreviousChar()
-        elif key == Qt.Key_Delete:
-            cur.deleteChar()
-        elif key in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End):
-            cur.movePosition({Qt.Key_Left: QTextCursor.PreviousCharacter,
-                              Qt.Key_Right: QTextCursor.NextCharacter,
-                              Qt.Key_Home: QTextCursor.Start, Qt.Key_End: QTextCursor.End}[key])
-        elif echo and (echo.isprintable() or key == Qt.Key_Tab):
-            cur.insertText(echo)
-        self.txt_terminal.setTextCursor(cur)
+        for index, text in enumerate(lines):
+            line = TerminalLine(*session.terminal_input)
+            if text:
+                state.begin(self.txt_recv.document())
+            sent = line.replace(text, start, self._send_terminal_edit_key)
+            if sent and index == len(lines) - 1:
+                sent = line.move(max(0, position), self._send_terminal_edit_key)
+            if not self._terminal_input_is_live():
+                return
+            session.terminal_input = line.snapshot()
+            if not sent or index == len(lines) - 1:
+                break
+            sent = self._submit_terminal_line(reset_editor=False)
+            if not sent:
+                break
+            position -= qt_text_length(text) + 1
+            start = 0
+        if not sent or len(lines) > 1:
+            editor.restore_input(*session.terminal_input, undoable=sent)
         self._show_terminal_preview(session)
 
     def _show_terminal_preview(self, session):
         if self._terminal_echo and session.terminal_echo_state.input_start is not None:
-            line = (self.txt_terminal.toPlainText() if session is self.active_session()
-                    else session.terminal_input[0])
-            session.terminal_echo_state.show_preview(session.txt_recv.document(), line)
+            session.terminal_echo_state.show_preview(session.txt_recv.document(), session.terminal_input[0])
 
     def _clear_terminal_input(self):
-        state = self.active_session().terminal_echo_state
-        state.hide_preview()
-        state.input_start = None
         self.txt_terminal.clear()
 
     def _flush_terminal_echo(self, session, reset=False):
@@ -10888,13 +10926,13 @@ class CommTool(SessionHostMixin, QMainWindow):
                 self._terminal_append(text)
             self._show_terminal_preview(session)
 
-    def _submit_terminal_line(self):
-        # 正文已经逐键发出；两个提交入口都只补配置的行结束符。
+    def _submit_terminal_line(self, reset_editor=True):
+        # 正文已发出，提交时只补配置的行结束符。
         ending, _ = self._term_key_to_bytes(Qt.Key_Return, Qt.NoModifier, "")
         if not self._terminal_send(ending):
-            return
-        line = self.txt_terminal.toPlainText()
+            return False
         session = self.active_session()
+        line = session.terminal_input[0]
         state = session.terminal_echo_state
         state.hide_preview()
         single_peer = self._conn_proto not in (PROTO_TCP_SERVER, PROTO_UDP, PROTO_UDP_MULTICAST)
@@ -10912,7 +10950,10 @@ class CommTool(SessionHostMixin, QMainWindow):
                 state.expect(suffix)
         elif not line and self._terminal_echo:
             self._terminal_append("\n", direction="tx")
-        self.txt_terminal.clear()
+        session.terminal_input = ("", 0)
+        if reset_editor:
+            self.txt_terminal.restore_input()
+        return True
 
     def _terminal_send(self, data, echo=None):
         """逐键发送成功时返回 True；本地回显开启时也将回显文本写入数据区。"""

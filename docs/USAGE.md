@@ -9,11 +9,11 @@
 ## Contents
 
 - [Quick Start](#quick-start)
+- [What's New in v1.9.1](#whats-new-in-v191)
 - [What's New in v1.9.0](#whats-new-in-v190)
 - [What's New in v1.8.9](#whats-new-in-v189)
 - [What's New in v1.8.8](#whats-new-in-v188)
 - [What's New in v1.8.7](#whats-new-in-v187)
-- [What's New in v1.8.6](#whats-new-in-v186)
 - [Features](#features)
   - [Connection](#connection)
   - [Receiving Data](#receiving-data)
@@ -46,6 +46,12 @@ On an empty terminal, use the **Quick start** bar for a Virtual loopback, a bund
 
 ---
 
+## What's New in v1.9.1
+
+- The terminal send box supports clicking within text, dragging to select, typing with an input method, and using the standard keyboard shortcuts and context menu.
+- Terminal mode sends as you type. Cut, paste over a selection, delete, undo, and redo update the device's current line when the device supports terminal editing keys. Press Enter or click Send to finish the line with the configured ending.
+- With the connection closed, you can edit the send draft. Each session keeps its own draft and current terminal line.
+
 ## What's New in v1.9.0
 
 - **RTT disconnect** — The window stays responsive while the driver cleans up in the background. The probe becomes available when cleanup finishes. Queued signals from a closed connection cannot affect its replacement.
@@ -70,13 +76,6 @@ On an empty terminal, use the **Quick start** bar for a Virtual loopback, a bund
 - Sending returns the byte count accepted into Qt's output queue, with a 4MiB backlog limit. Write failure clears the output and closes the connection.
 - Update checks add certifi roots to the system default trust configuration, fixing certificate verification failures in some packaged environments.
 - **Live log folder** — the save dialog opens in the last successfully used directory for the current profile and suggests a new timestamped filename.
-
-## What's New in v1.8.6
-
-- Serial reception waits for the first byte, includes the suffix already available in the driver buffer, and timestamps the completed chunk in the reader thread.
-- Packet-split display and auto-reply silence framing use reader timestamps even when GUI delivery is delayed. A 20ms silence interval suits normal use.
-- Activity is registered before reading the suffix to prevent early frame completion. Already-read bytes survive suffix errors, and disconnect cancels blocking reads.
-- Auto-reply silence buffers are limited to 1MiB per session. An oversized frame is discarded with a notice, and matching resumes after silence. Packet Split controls display. Configure the auto-reply gap separately, with gap=0 matching each received chunk immediately.
 
 For earlier versions, see [GitHub Releases](https://github.com/heropml/SerialTool/releases).
 
@@ -204,7 +203,8 @@ RX and TX share one view; arrows indicate direction:
 
   Stray non-hex characters (e.g. `AA ZZ BB`) are rejected with a format error.
 
-- **Ctrl+Enter** — sends the current box (Enter still inserts a newline). Terminal mode is unchanged (Enter is passed through).
+- **Ctrl+Enter** — sends the current box in normal mode. Enter inserts a newline in normal mode and sends the configured line ending in terminal mode.
+- **Terminal mode** — type to send immediately. The current line supports mouse selection, cut, copy, paste, undo, and redo. Line edits send terminal cursor and deletion keys to the connected device.
 - **Append CRLF** + **mode (CRLF / LF / CR)** — auto-append a newline after every send (handy for AT commands)
 - **Auto Send** + **Period ms** — send the current content periodically; minimum 10 ms; stops automatically if a send fails (not connected, bad format, no target, etc.)
 - **Checksum** (9 algorithms + None) — append a checksum to each transmission
@@ -361,7 +361,7 @@ Bottom-left:
 Bottom-right:
 
 - **📝 log path** — the current log file (elided in the middle, full path on hover); blank when not logging
-- current **version** (`v1.9.0`) — turns into a clickable “● Update vX” badge when a newer version is available
+- current **version** (`v1.9.1`) — turns into a clickable “● Update vX” badge when a newer version is available
 
 ---
 
@@ -398,16 +398,16 @@ A: Writes are append-only — even hundreds of MB stay smooth. **Max Lines** onl
 
 ## Install (Windows / macOS / Linux)
 
-Download the v1.9.0 installers from [GitHub Releases](https://github.com/heropml/SerialTool/releases/tag/comm-v1.9.0) or check available mirrored assets on [Gitee](https://gitee.com/heropml/SerialTool/releases/tag/comm-v1.9.0).
+Download the v1.9.1 installers from [GitHub Releases](https://github.com/heropml/SerialTool/releases/tag/comm-v1.9.1) or check available mirrored assets on [Gitee](https://gitee.com/heropml/SerialTool/releases/tag/comm-v1.9.1).
 
 ### Windows
 
 - Windows 10 / 11 (64-bit)
-- Recommended: `CommTool_Setup_v1.9.0.exe` — wizard install, optional desktop shortcut; per-user install does not need admin
+- Recommended: `CommTool_Setup_v1.9.1.exe` — wizard install, optional desktop shortcut; per-user install does not need admin
 
 ### macOS
 
-- **Apple Silicon** (arm64) only: download `CommTool_v1.9.0.dmg` from `comm-v1.9.0`
+- **Apple Silicon** (arm64) only: download `CommTool_v1.9.1.dmg` from `comm-v1.9.1`
 - Open the DMG and drag CommTool into **Applications**
 - If macOS says the app is damaged (not notarized), run once:
 
@@ -418,7 +418,7 @@ xattr -dr com.apple.quarantine /Applications/CommTool.app
 ### Linux
 
 - **x86_64**, glibc ≥ 2.27 (Ubuntu 18.04+ / most Kylin desktops). xcb / X11 libs are bundled; you usually do not need extra `apt` packages
-- File: `CommTool_Setup_v1.9.0_linux_x86_64.run`
+- File: `CommTool_Setup_v1.9.1_linux_x86_64.run`
 
 ```bash
 chmod +x CommTool_Setup_v<version>_linux_x86_64.run

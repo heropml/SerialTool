@@ -2849,27 +2849,27 @@ def test_terminal_input_visible_until_enter(monkeypatch, tmp_path, echo, enter_k
     w._switch_workspace("terminal")
     w.show()
     _APP.processEvents()
-    QTest.mouseClick(w.txt_send.viewport(), Qt.LeftButton)
+    QTest.mouseClick(w.txt_terminal.viewport(), Qt.LeftButton)
     w.txt_recv.clear()
-    QTest.keyClicks(w.txt_send, "helx")
+    QTest.keyClicks(w.txt_terminal, "helx")
     _APP.processEvents()
     assert w.txt_terminal.isVisible()
-    assert w.txt_terminal.geometry() == w.txt_send.geometry()
-    assert w.txt_send.hasFocus()
+    assert w.txt_send.isHidden()
+    assert w.txt_terminal.hasFocus()
     assert w.txt_terminal.toPlainText() == "helx"
     assert w.txt_recv.toPlainText() == ("helx" if echo else "")
     assert w.conn.tx_log == [b"h", b"e", b"l", b"x"]
-    QTest.keyClick(w.txt_send, Qt.Key_Backspace)
-    QTest.keyClicks(w.txt_send, "p")
+    QTest.keyClick(w.txt_terminal, Qt.Key_Backspace)
+    QTest.keyClicks(w.txt_terminal, "p")
     assert w.txt_terminal.toPlainText() == "help"
-    QTest.keyClick(w.txt_send, getattr(Qt, enter_key))
+    QTest.keyClick(w.txt_terminal, getattr(Qt, enter_key))
     assert w.txt_terminal.toPlainText() == ""
-    assert w.txt_terminal.isHidden()
+    assert w.txt_terminal.isVisible()
     assert w.conn.tx_log == [b"h", b"e", b"l", b"x", b"\x7f", b"p", ending]
     assert "help" in w.txt_recv.toPlainText().splitlines()
 
     w.txt_send.setPlainText("preset")
-    QTest.keyClicks(w.txt_send, "status")
+    QTest.keyClicks(w.txt_terminal, "status")
     _APP.processEvents()
     assert not w.txt_send.geometry().intersects(w.txt_terminal.geometry())
     QTest.mouseClick(w.btn_send, Qt.LeftButton)
@@ -2891,17 +2891,361 @@ def test_terminal_input_stays_with_its_session(monkeypatch, tmp_path):
     _open_virtual(w, loopback=False)
     w._set_terminal_enabled(True)
     first = w.active_session()
-    QTest.keyClicks(w.txt_send, "ac")
-    QTest.keyClick(w.txt_send, Qt.Key_Left)
+    QTest.keyClicks(w.txt_terminal, "ac")
+    QTest.keyClick(w.txt_terminal, Qt.Key_Left)
+    w.txt_terminal.selectAll()
     w.add_session(activate=True)
     assert w.txt_terminal.isHidden()
     assert first.send_draft == ""
     assert w.switch_session(first.id)
-    QTest.keyClicks(w.txt_send, "b")
+    QTest.keyClicks(w.txt_terminal, "b")
     assert w.txt_terminal.toPlainText() == "abc"
     w._set_terminal_enabled(False)
     assert w.txt_terminal.isHidden()
     assert w.txt_send.toPlainText() == ""
+
+
+@pytest.mark.parametrize("paste_method", ["shortcut", "context_menu"])
+def test_terminal_paste_uses_live_input(monkeypatch, tmp_path, paste_method):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtGui import QKeySequence
+    from PyQt5.QtTest import QTest
+
+    w = _window(monkeypatch, tmp_path)
+    _open_virtual(w, loopback=False)
+    w._set_terminal_enabled(True)
+    w._terminal_enter = 2
+    w._terminal_echo = True
+    w.cb_encoding.setCurrentIndex(w.cb_encoding.findData("gbk"))
+    w.txt_send.setPlainText("preset")
+    w.txt_recv.clear()
+    QTest.keyClicks(w.txt_terminal, "show ")
+
+    _APP.clipboard().setText("测试\nnext\tvalue")
+    if paste_method == "shortcut":
+        QTest.keySequence(w.txt_terminal, QKeySequence(QKeySequence.Paste))
+    else:
+        menu = w.txt_terminal.createStandardContextMenu()
+        next(action for action in menu.actions() if action.objectName() == "edit-paste").trigger()
+
+    expected = "show 测试\r\nnext\tvalue".encode("gbk")
+    assert b"".join(w.conn.tx_log) == expected
+    assert w.txt_send.toPlainText() == "preset"
+    assert w.txt_terminal.toPlainText() == "next\tvalue"
+    assert w.txt_recv.toPlainText() == "show 测试\nnext\tvalue"
+
+    QTest.keyClick(w.txt_terminal, Qt.Key_Return)
+    assert b"".join(w.conn.tx_log) == expected + b"\r\n"
+    assert w.txt_terminal.document().isEmpty()
+
+    w._set_terminal_enabled(False)
+    w.txt_send.clear()
+    w.txt_send.paste()
+    assert w.txt_send.toPlainText() == "测试\nnext\tvalue"
+    assert b"".join(w.conn.tx_log) == expected + b"\r\n"
+
+
+@pytest.mark.parametrize("draft", ["", "preset"])
+def test_terminal_preview_click_shows_input_cursor(monkeypatch, tmp_path, draft):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtGui import QKeySequence
+    from PyQt5.QtTest import QTest
+
+    w = _window(monkeypatch, tmp_path)
+    _open_virtual(w, loopback=False)
+    w._set_terminal_enabled(True)
+    w._switch_workspace("terminal")
+    w.show()
+    w.activateWindow()
+    w.txt_send.setPlainText(draft)
+    w.txt_terminal.setFocus()
+    _APP.processEvents()
+    _APP.clipboard().setText("help")
+    QTest.keySequence(w.txt_terminal, QKeySequence(QKeySequence.Paste))
+
+    preview = w.txt_terminal
+    w.txt_recv.setFocus()
+    _APP.processEvents()
+    assert preview.isVisible()
+    caret = preview.cursorRect()
+    click = preview.viewport().mapTo(w, caret.center())
+    QTest.mouseClick(w.windowHandle(), Qt.LeftButton, pos=click)
+    _APP.processEvents()
+
+    assert preview.hasFocus()
+    assert w.conn.tx_log == [b"help"]
+    QTest.keyClicks(_APP.focusWidget(), "!")
+    assert preview.toPlainText() == "help!"
+    assert w.txt_send.toPlainText() == draft
+
+
+def test_terminal_click_moves_device_cursor_before_inserting(monkeypatch, tmp_path):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtGui import QKeySequence, QTextCursor
+    from PyQt5.QtTest import QTest
+
+    w = _window(monkeypatch, tmp_path)
+    _open_virtual(w, loopback=False)
+    w._set_terminal_enabled(True)
+    w._terminal_echo = True
+    w._switch_workspace("terminal")
+    w.show()
+    w.activateWindow()
+    w.txt_terminal.setFocus()
+    _APP.processEvents()
+
+    line = "ab🙂cd"
+    window = w.windowHandle()
+    _APP.clipboard().setText(line)
+    QTest.keySequence(window, QKeySequence(QKeySequence.Paste))
+    preview = w.txt_terminal
+
+    def click_position(position):
+        cursor = QTextCursor(preview.document())
+        cursor.setPosition(position)
+        click = preview.viewport().mapTo(w, preview.cursorRect(cursor).center())
+        QTest.mouseClick(window, Qt.LeftButton, pos=click)
+        assert preview.textCursor().position() == position
+        assert w.active_session().terminal_input[1] == position
+
+    click_position(2)
+    QTest.keyClick(window, Qt.Key_X)
+    assert preview.toPlainText() == "abx🙂cd"
+    assert w.conn.tx_log == [line.encode(w._send_codec()), b"\x1b[D", b"\x1b[D", b"\x1b[D", b"x"]
+
+    click_position(6)
+    _APP.clipboard().setText("y")
+    QTest.keySequence(window, QKeySequence(QKeySequence.Paste))
+    assert preview.toPlainText() == w.txt_recv.toPlainText() == "abx🙂cyd"
+    assert w.conn.tx_log[-3:] == [b"\x1b[C", b"\x1b[C", b"y"]
+
+
+@pytest.mark.parametrize("draft", ["", "preset"])
+def test_terminal_preview_selection_copies_without_sending(monkeypatch, tmp_path, draft):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtGui import QKeySequence, QTextCursor
+    from PyQt5.QtTest import QTest
+
+    w = _window(monkeypatch, tmp_path)
+    _open_virtual(w, loopback=False)
+    w._set_terminal_enabled(True)
+    w._switch_workspace("terminal")
+    w.show()
+    w.activateWindow()
+    w.txt_send.setPlainText(draft)
+    w.txt_terminal.setFocus()
+    _APP.clipboard().setText("help me")
+    QTest.keySequence(w.txt_terminal, QKeySequence(QKeySequence.Paste))
+    QTest.keyClick(w.txt_terminal, Qt.Key_Left)
+    _APP.processEvents()
+
+    preview = w.txt_terminal
+    cursor = QTextCursor(preview.document())
+    start = preview.cursorRect(cursor).center()
+    cursor.setPosition(4)
+    end = preview.cursorRect(cursor).center()
+    viewport = preview.viewport()
+    QTest.mousePress(w.windowHandle(), Qt.LeftButton, pos=viewport.mapTo(w, start))
+    QTest.mouseMove(w.windowHandle(), viewport.mapTo(w, end))
+    QTest.mouseRelease(w.windowHandle(), Qt.LeftButton, pos=viewport.mapTo(w, end))
+    assert preview.textCursor().selectedText() == "help"
+
+    QTest.keySequence(preview, QKeySequence(QKeySequence.Copy))
+    assert _APP.clipboard().text() == "help"
+    QTest.keySequence(preview, QKeySequence(QKeySequence.SelectAll))
+    assert preview.textCursor().selectedText() == "help me"
+
+    menu = preview.createStandardContextMenu()
+    actions = {action.objectName(): action for action in menu.actions()}
+    assert actions["edit-copy"].isEnabled()
+    assert actions["edit-paste"].isEnabled()
+    actions["edit-copy"].trigger()
+    assert _APP.clipboard().text() == "help me"
+    assert w.conn.tx_log == [b"help me", b"\x1b[D"]
+
+    QTest.keyClicks(preview, "!")
+    assert preview.toPlainText() == "!"
+    assert w.txt_send.toPlainText() == draft
+    QTest.keyClick(preview, Qt.Key_C, Qt.ControlModifier)
+    assert w.conn.tx_log[-2:] == [b"!", b"\x03"]
+    assert preview.document().isEmpty()
+
+
+def test_terminal_editor_native_editing_keeps_device_line_in_sync(monkeypatch, tmp_path):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtGui import QKeySequence
+    from PyQt5.QtTest import QTest
+
+    w = _window(monkeypatch, tmp_path)
+    _open_virtual(w, loopback=False)
+    w._set_terminal_enabled(True)
+    w._terminal_enter = 0
+    editor = w.txt_terminal
+    peer_line = []
+    peer_cursor = 0
+    submitted = []
+    send = w.conn.send
+
+    def peer_send(data, target=None):
+        nonlocal peer_cursor
+        if data == b"\x1b[D":
+            assert peer_cursor > 0
+            peer_cursor -= 1
+        elif data == b"\x1b[C":
+            assert peer_cursor < len(peer_line)
+            peer_cursor += 1
+        elif data == b"\x7f":
+            assert peer_cursor > 0
+            peer_cursor -= 1
+            del peer_line[peer_cursor]
+        elif data == b"\x1b[3~":
+            assert peer_cursor < len(peer_line)
+            del peer_line[peer_cursor]
+        elif data == b"\r":
+            submitted.append("".join(peer_line))
+            peer_line.clear()
+            peer_cursor = 0
+        else:
+            text = data.decode("ascii")
+            assert all(character.isprintable() for character in text)
+            peer_line[peer_cursor:peer_cursor] = text
+            peer_cursor += len(text)
+        return send(data, target)
+
+    monkeypatch.setattr(w.conn, "send", peer_send)
+
+    def check(text):
+        assert editor.toPlainText() == "".join(peer_line) == text
+        assert peer_cursor == editor.textCursor().position()
+
+    def shortcut(key):
+        QTest.keySequence(editor, QKeySequence(key))
+
+    def menu_action(name):
+        menu = editor.createStandardContextMenu()
+        action = next(action for action in menu.actions() if action.objectName() == name)
+        assert action.isEnabled(), name
+        action.trigger()
+
+    QTest.keyClicks(editor, "abcd")
+    check("abcd")
+    QTest.keyClick(editor, Qt.Key_Home)
+    QTest.keyClick(editor, Qt.Key_Right)
+    QTest.keyClick(editor, Qt.Key_Right, Qt.ShiftModifier)
+    assert editor.textCursor().selectedText() == "b"
+    shortcut(QKeySequence.Cut)
+    assert _APP.clipboard().text() == "b"
+    check("acd")
+    shortcut(QKeySequence.Undo)
+    check("abcd")
+    shortcut(QKeySequence.Redo)
+    check("acd")
+
+    menu_action("select-all")
+    menu_action("edit-copy")
+    assert _APP.clipboard().text() == "acd"
+    menu_action("edit-cut")
+    check("")
+    menu_action("edit-paste")
+    check("acd")
+    menu_action("edit-undo")
+    check("")
+    menu_action("edit-redo")
+    check("acd")
+    menu_action("select-all")
+    menu_action("edit-delete")
+    check("")
+
+    QTest.keyClicks(editor, "abc")
+    shortcut(QKeySequence.SelectAll)
+    _APP.clipboard().setText("xyz")
+    shortcut(QKeySequence.Paste)
+    check("xyz")
+    shortcut(QKeySequence.SelectAll)
+    QTest.keyClicks(editor, "Q")
+    check("Q")
+    shortcut(QKeySequence.Undo)
+    check("xyz")
+    QTest.keyClick(editor, Qt.Key_Home)
+    QTest.keyClick(editor, Qt.Key_Right, Qt.ShiftModifier)
+    QTest.keyClick(editor, Qt.Key_Delete)
+    check("yz")
+    QTest.keyClick(editor, Qt.Key_End)
+    QTest.keyClick(editor, Qt.Key_Backspace)
+    check("y")
+
+    shortcut(QKeySequence.SelectAll)
+    _APP.clipboard().setText("first\nsecond")
+    shortcut(QKeySequence.Paste)
+    assert submitted == ["first"]
+    check("second")
+    shortcut(QKeySequence.Undo)
+    assert submitted == ["first"]
+    check("")
+    shortcut(QKeySequence.Redo)
+    check("second")
+    QTest.keyClick(editor, Qt.Key_Return)
+    assert submitted == ["first", "second"]
+    check("")
+
+    QTest.keyClicks(editor, "abcd")
+    QTest.keyClick(editor, Qt.Key_Home)
+    shortcut(QKeySequence.SelectAll)
+    attempts = []
+
+    def fail_second_edit(data, target=None):
+        attempts.append(data)
+        return 0 if len(attempts) == 2 else peer_send(data, target)
+
+    monkeypatch.setattr(w.conn, "send", fail_second_edit)
+    shortcut(QKeySequence.Cut)
+    assert attempts == [b"\x1b[3~", b"\x1b[3~"]
+    check("bcd")
+
+
+def test_terminal_disconnected_input_is_an_editable_draft(monkeypatch, tmp_path):
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtGui import QInputMethodEvent, QKeySequence
+    from PyQt5.QtTest import QTest
+
+    w = _window(monkeypatch, tmp_path)
+    w._set_terminal_enabled(True)
+    w._switch_workspace("terminal")
+    w.show()
+    w.activateWindow()
+    _APP.processEvents()
+    window = w.windowHandle()
+    viewport = w.txt_send.viewport()
+    QTest.mouseClick(window, Qt.LeftButton, pos=viewport.mapTo(w, viewport.rect().center()))
+    assert not w._is_open() and window.focusObject() is w.txt_send
+
+    QTest.keyClick(window, Qt.Key_A)
+    commit = QInputMethodEvent()
+    commit.setCommitString("测试")
+    _APP.sendEvent(window.focusObject(), commit)
+    _APP.clipboard().setText("\nnext")
+    QTest.keySequence(window, QKeySequence(QKeySequence.Paste))
+    draft = "a测试\nnext"
+    assert w.txt_send.toPlainText() == draft
+    assert w.txt_terminal.document().isEmpty()
+
+    QTest.keySequence(window, QKeySequence(QKeySequence.SelectAll))
+    QTest.keySequence(window, QKeySequence(QKeySequence.Copy))
+    assert _APP.clipboard().text() == draft
+
+    _open_virtual(w, loopback=False)
+    assert not w.conn.tx_log
+    w.sw_tx_hex.setChecked(False)
+    w.sw_append_newline.setChecked(False)
+    QTest.mouseClick(w.btn_send, Qt.LeftButton)
+    assert w.conn.tx_log == [draft.encode(w._send_codec())]
+
+    viewport = w.txt_terminal.viewport()
+    QTest.mouseClick(window, Qt.LeftButton, pos=viewport.mapTo(w, viewport.rect().center()))
+    QTest.keyClick(window, Qt.Key_B)
+    assert w.conn.tx_log[-1] == b"b"
+    assert w.txt_terminal.toPlainText() == "b"
+    assert w.txt_send.toPlainText() == draft
 
 
 @pytest.mark.parametrize("ready_in_dialog", [False, True])
@@ -2951,7 +3295,7 @@ def test_submitted_command_and_fragmented_device_echo_logged_once(monkeypatch, t
     path = tmp_path / "device-echo.log"
     assert w._open_log_segment(str(path))
     header = path.read_text(encoding="utf-8")
-    QTest.keyClicks(w.txt_send, "help")
+    QTest.keyClicks(w.txt_terminal, "help")
     if early:
         w.conn.inject(early.encode())
         _APP.processEvents()
@@ -2976,27 +3320,27 @@ def test_terminal_local_echo_edits_and_ime_commit(monkeypatch, tmp_path):
     path = tmp_path / "edited.log"
     assert w._open_log_segment(str(path))
     header = path.read_text(encoding="utf-8")
-    QTest.keyClicks(w.txt_send, "elxx")
-    QTest.keyClick(w.txt_send, Qt.Key_Backspace)
-    QTest.keyClick(w.txt_send, Qt.Key_Left)
-    QTest.keyClick(w.txt_send, Qt.Key_Delete)
-    QTest.keyClick(w.txt_send, Qt.Key_Home)
-    QTest.keyClicks(w.txt_send, "h")
-    QTest.keyClick(w.txt_send, Qt.Key_End)
-    QTest.keyClicks(w.txt_send, "p")
+    QTest.keyClicks(w.txt_terminal, "elxx")
+    QTest.keyClick(w.txt_terminal, Qt.Key_Backspace)
+    QTest.keyClick(w.txt_terminal, Qt.Key_Left)
+    QTest.keyClick(w.txt_terminal, Qt.Key_Delete)
+    QTest.keyClick(w.txt_terminal, Qt.Key_Home)
+    QTest.keyClicks(w.txt_terminal, "h")
+    QTest.keyClick(w.txt_terminal, Qt.Key_End)
+    QTest.keyClicks(w.txt_terminal, "p")
     assert w.txt_recv.toPlainText() == w.txt_terminal.toPlainText() == "help"
     assert path.read_text(encoding="utf-8") == header
     w.txt_send.setPlainText("preset")
     before = list(w.conn.tx_log)
-    _APP.sendEvent(w.txt_send, QInputMethodEvent("ceshi", []))
+    _APP.sendEvent(w.txt_terminal, QInputMethodEvent("ceshi", []))
     assert w.conn.tx_log == before
     commit = QInputMethodEvent()
     commit.setCommitString("测试")
-    _APP.sendEvent(w.txt_send, commit)
+    _APP.sendEvent(w.txt_terminal, commit)
     assert w.txt_recv.toPlainText() == w.txt_terminal.toPlainText() == "help测试"
     assert w.txt_send.toPlainText() == "preset"
     assert w.conn.tx_log[len(before):] == ["测试".encode(w._send_codec())]
-    QTest.keyClick(w.txt_send, Qt.Key_Return)
+    QTest.keyClick(w.txt_terminal, Qt.Key_Return)
     assert w.txt_recv.toPlainText() == "help测试\n"
     assert path.read_text(encoding="utf-8") == header + "help测试\n"
 
@@ -3010,8 +3354,8 @@ def test_echo_mismatch_and_unfinished_prefix_are_preserved(monkeypatch, tmp_path
     w._set_terminal_enabled(True)
     w._terminal_echo = False
     for part in ("helpful\r\n", "he"):
-        QTest.keyClicks(w.txt_send, "help")
-        QTest.keyClick(w.txt_send, Qt.Key_Return)
+        QTest.keyClicks(w.txt_terminal, "help")
+        QTest.keyClick(w.txt_terminal, Qt.Key_Return)
         w.conn.inject(part[:1].encode())
         _APP.processEvents()
         w.conn.inject(part[1:].encode())
@@ -3037,8 +3381,8 @@ def test_inline_device_echo_before_send_returns(monkeypatch, tmp_path):
         return n
 
     monkeypatch.setattr(w.conn, "send", echo)
-    QTest.keyClicks(w.txt_send, "help")
-    QTest.keyClick(w.txt_send, Qt.Key_Enter)
+    QTest.keyClicks(w.txt_terminal, "help")
+    QTest.keyClick(w.txt_terminal, Qt.Key_Enter)
     assert w.txt_recv.toPlainText() == "help\n"
 
 

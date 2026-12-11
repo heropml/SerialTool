@@ -3,15 +3,82 @@
 
 S-2 R40: CommTool.build_send_card thin wrapper.
 """
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import (
-    QComboBox, QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea, QTextEdit, QVBoxLayout,
+    QApplication, QComboBox, QFrame, QHBoxLayout, QPushButton, QScrollArea, QTextEdit, QVBoxLayout,
     QWidget,
 )
 
 from ui.fonts import mono_font
 from ui.ui_tips import set_tooltip
 from ui.widgets import Card
+
+
+class _TerminalEditor(QTextEdit):
+    mouse_edit_finished = pyqtSignal()
+    control_key_requested = pyqtSignal(int)
+
+    def __init__(self):
+        super().__init__()
+        self.change_position = 0
+        self.document().contentsChange.connect(self._remember_change)
+
+    def _remember_change(self, position, removed, added):
+        self.change_position = position
+
+    def restore_input(self, text="", position=0, undoable=False):
+        """Restore the peer's current line without sending another edit."""
+        blocked = self.blockSignals(True)
+        try:
+            if undoable:
+                self.clear()
+                self.textCursor().insertText(text)
+            else:
+                self.setPlainText(text)
+            self.restore_cursor(position)
+        finally:
+            self.blockSignals(blocked)
+
+    def restore_cursor(self, position):
+        blocked = self.blockSignals(True)
+        try:
+            cursor = self.textCursor()
+            cursor.setPosition(position)
+            self.setTextCursor(cursor)
+        finally:
+            self.blockSignals(blocked)
+
+    def is_selecting_with_mouse(self):
+        return bool(QApplication.mouseButtons() & Qt.LeftButton)
+
+    def keyPressEvent(self, event):
+        super().keyPressEvent(event)
+        if (not event.isAccepted() and event.modifiers() & Qt.ControlModifier
+                and Qt.Key_A <= event.key() <= Qt.Key_Z):
+            self.control_key_requested.emit(event.key())
+            event.accept()
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        if event.button() == Qt.LeftButton:
+            self.mouse_edit_finished.emit()
+
+
+def update_editors(app):
+    terminal = getattr(app, "txt_terminal", None)
+    if terminal is None:
+        return
+    draft = app.txt_send
+    live = app._terminal_input_is_live()
+    show_draft = not live or not draft.document().isEmpty()
+    focus_terminal = live and draft.hasFocus() and (terminal.isHidden() or not show_draft)
+    focus_draft = not live and terminal.hasFocus()
+    terminal.setVisible(live)
+    draft.setVisible(show_draft)
+    if focus_terminal:
+        terminal.setFocus()
+    elif focus_draft:
+        draft.setFocus()
 
 
 def build(app):
@@ -81,51 +148,29 @@ def build(app):
     app._rebuild_ms_quick_bar()
 
     app.txt_send = QTextEdit()
-    app.txt_send.setObjectName("SendBox")
-    app.txt_send.setFont(mono_font(10))
-    # 粘贴只取纯文本：从网页/Word/其他工具复制的 HEX 常带底色、字体、超链接等富文本格式，
-    # 直接粘进来会在发送框里留一块带背景色的文字（内容其实没错，只是难看）。
-    # setAcceptRichText(False) 让 QTextEdit 的 insertFromMimeData 只认 text/plain，粘贴和拖放都走这条路。
-    app.txt_send.setAcceptRichText(False)
-    # 固定高度、不拉伸：否则与接收区(数据区)抢垂直空间，发送卡片被压缩导致按钮和发送框重叠
-    app.txt_send.setFixedHeight(64)
-    # 占位文案随终端模式而定（启动恢复 terminal_mode=True 时也用对的那句）；
-    # tr_placeholder 属性供语言切换 _apply_language 刷新，随当前会话的终端模式切换。
-    _ph = "term_send_ph" if app._terminal_on else "send_placeholder"
-    app.txt_send.setProperty("tr_placeholder", _ph)
+    app.txt_terminal = _TerminalEditor()
+    for editor, placeholder in ((app.txt_send, "send_placeholder"), (app.txt_terminal, "term_send_ph")):
+        editor.setObjectName("SendBox")
+        editor.setFont(mono_font(10))
+        editor.setAcceptRichText(False)
+        editor.setFixedHeight(64)
+        editor.setProperty("tr_placeholder", placeholder)
+        editor.setPlaceholderText(app._t(placeholder))
     app.txt_send.installEventFilter(app)   # ↑↓ 历史导航（在 eventFilter 里处理）
-    app.txt_send.setPlaceholderText(app._t(_ph))
     # 悬浮提示：动态字段语法 + ↑↓ 历史；语言切换由 _apply_language 通过 tr_tooltip 刷新
     app.txt_send.setProperty("tr_tooltip", "send_box_tip")
     set_tooltip(app.txt_send, app._t("send_box_tip"))
-    # 终端当前行单独显示。已逐键发送的字符不能进入普通草稿、发送历史或配置。
-    app.txt_terminal = QTextEdit()
-    app.txt_terminal.setObjectName("SendBox")
-    app.txt_terminal.setFont(app.txt_send.font())
-    app.txt_terminal.setFixedHeight(app.txt_send.height())
-    app.txt_terminal.setReadOnly(True)
-    app.txt_terminal.setFocusPolicy(Qt.NoFocus)
-    app.txt_terminal.setAttribute(Qt.WA_TransparentForMouseEvents)
-    app.txt_terminal.setUndoRedoEnabled(False)
-    editors = QGridLayout()
-    editors.addWidget(app.txt_send, 0, 0)
-    editors.addWidget(app.txt_terminal, 0, 0)
+    # 终端当前行和普通草稿各自使用原生编辑框，避免已发送内容写进草稿。
+    app.txt_terminal.textChanged.connect(app._sync_terminal_text)
+    app.txt_terminal.cursorPositionChanged.connect(app._sync_terminal_cursor)
+    app.txt_terminal.mouse_edit_finished.connect(app._sync_terminal_cursor)
+    app.txt_terminal.control_key_requested.connect(app._send_terminal_control_key)
+    editors = QHBoxLayout()
+    editors.addWidget(app.txt_send, 1)
+    editors.addWidget(app.txt_terminal, 1)
     layout.addLayout(editors)
-    app.txt_terminal.hide()
-
-    def place_preview():
-        # 默认覆盖空输入框，另有文件或模板草稿时并排显示，键盘始终由原发送框接收。
-        if app.txt_terminal.document().isEmpty():
-            app.txt_terminal.hide()
-            return
-        column = 0 if app.txt_send.document().isEmpty() else 1
-        if editors.getItemPosition(editors.indexOf(app.txt_terminal))[1] != column:
-            editors.addWidget(app.txt_terminal, 0, column)
-        app.txt_terminal.show()
-        app.txt_terminal.raise_()
-
-    app.txt_terminal.textChanged.connect(place_preview)
-    app.txt_send.document().contentsChanged.connect(place_preview)
+    app.txt_send.textChanged.connect(lambda: update_editors(app))
+    update_editors(app)
 
     btn_row = QHBoxLayout()
     btn_row.setSpacing(6)        # 与上一行 ms_bar 同 spacing → 两行同列按钮右边缘对齐

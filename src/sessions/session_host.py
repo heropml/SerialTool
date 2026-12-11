@@ -1009,9 +1009,6 @@ class SessionHostMixin:
             _log.debug("capture conn fields failed", exc_info=True)
         if hasattr(self, "txt_send"):
             session.send_draft = self.txt_send.toPlainText()
-        if getattr(self, "txt_terminal", None) is not None:
-            session.terminal_input = (self.txt_terminal.toPlainText(),
-                                      self.txt_terminal.textCursor().position())
         # Display / send options snapshot (best-effort)
         opts = {}
         for attr, key in (
@@ -1104,11 +1101,7 @@ class SessionHostMixin:
             if hasattr(self, "txt_send"):
                 self.txt_send.setPlainText(session.send_draft or "")
             if getattr(self, "txt_terminal", None) is not None:
-                text, pos = session.terminal_input
-                self.txt_terminal.setPlainText(text)
-                cursor = self.txt_terminal.textCursor()
-                cursor.setPosition(pos)
-                self.txt_terminal.setTextCursor(cursor)
+                self.txt_terminal.restore_input(*session.terminal_input)
             if hasattr(self, "ed_period_ms") and session.period_ms:
                 self.ed_period_ms.setText(str(session.period_ms))
             self._restore_session_periodic(session)

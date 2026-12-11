@@ -3262,7 +3262,7 @@ class ModbusMasterIntegrationTests(unittest.TestCase):
             w._set_terminal_enabled(True)
             self.assertTrue(w._terminal_on)
             self.assertTrue(w.settings.value("terminal_mode", type=bool))
-            self.assertEqual(w.txt_send.property("tr_placeholder"), "term_send_ph")   # 占位同步
+            self.assertEqual(w.txt_terminal.property("tr_placeholder"), "term_send_ph")
             w._set_terminal_enabled(False)
             self.assertFalse(w._terminal_on)
             self.assertFalse(w.settings.value("terminal_mode", type=bool))
