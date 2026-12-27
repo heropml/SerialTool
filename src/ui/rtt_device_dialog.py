@@ -370,8 +370,7 @@ class RttDeviceDialog(QDialog):
         self._refresh_count()
 
     def refresh_theme(self):
-        tid = (self.app.cb_theme.currentData()
-               if hasattr(self.app, "cb_theme") else None)
+        tid = self.app._theme_id()
         c = chrome_for(tid)
         self.setStyleSheet(_dialog_list_qss(c) + """
         QLineEdit#SnipSearch {{

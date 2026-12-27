@@ -11,7 +11,7 @@ from app_icon import get_app_icon
 from ui.dialogs import InfoDialog
 from ui.fonts import install_font_substitutions, ui_font
 from ui.i18n import TR
-from ui.theme import THEME_DEFAULT
+from ui.theme import GLASS_THEMES, THEME_DEFAULT, resolved_id
 from main_window import CommTool
 from sessions.session import MAX_SESSIONS
 from updater import cleanup_temp_installers, set_translator
@@ -113,6 +113,9 @@ def main():
             s = QSettings(CommTool._settings_file(""), QSettings.IniFormat)
             lang = s.value("language", "zh")
             theme = s.value("theme", THEME_DEFAULT) or THEME_DEFAULT
+            mode = (s.value("appearance", "system") if theme in GLASS_THEMES
+                    else s.value("classic_appearance", "original"))
+            theme = resolved_id(theme, mode)
             tr = TR.get(lang if lang in TR else "zh", TR["zh"])
         except Exception:
             tr = TR["zh"]

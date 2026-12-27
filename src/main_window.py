@@ -17,8 +17,8 @@ import multiprocessing
 import zipfile
 from collections import deque
 from datetime import datetime
-from PyQt5.QtCore import Qt, QTimer, QPoint, QRect, QSettings, QEvent
-from PyQt5.QtGui import (QColor, QTextCursor, QTextCharFormat, QFont,
+from PyQt5.QtCore import Qt, QTimer, QPoint, QRect, QSettings, QEvent, QSignalBlocker
+from PyQt5.QtGui import (QColor, QIcon, QTextCursor, QTextCharFormat, QFont,
                          QFontMetrics, QTextFormat, QPalette, QKeySequence)
 from PyQt5.QtWidgets import (QWidget, QMainWindow, QLabel, QPushButton, QComboBox,
                              QTextEdit, QLineEdit, QHBoxLayout, QVBoxLayout, QGridLayout,
@@ -29,11 +29,12 @@ try:
     from version import __version__ as APP_VERSION
 except ImportError:
     APP_VERSION = "0.0.0"
-from ui import app_style
+from ui import app_style, glass
 from ui.sidebar_dock import SidebarDock
 from ui import i18n_ui
 from ui.theme import (ROLE_PROP, ROLE_TS, ROLE_RX, ROLE_TX, THEMES, THEME_DEFAULT, _mix,
-                   chrome_for, COLOR_TEXT, COLOR_TEXT_SECONDARY, COLOR_BLUE)
+                   APPEARANCES, CLASSIC_APPEARANCES, CLASSIC_THEMES, GLASS_THEMES, resolved_id, theme_for,
+                   chrome_for, classic_variant, COLOR_TEXT, COLOR_TEXT_SECONDARY, COLOR_BLUE)
 from ui.i18n import TR, CHECKSUM_KEYS
 from app_icon import get_app_icon
 from ui.fonts import ui_font, mono_font, localize_qss
@@ -906,6 +907,7 @@ class CommTool(SessionHostMixin, QMainWindow):
         saved_theme = self.settings.value("theme", THEME_DEFAULT)
         if not isinstance(saved_theme, str) or saved_theme not in THEMES:
             saved_theme = THEME_DEFAULT
+        self._restore_appearance()
         self.apply_style(saved_theme)
         self._refresh_session_tab_styles()
         _workspace_ui.refresh_top_bar_icons(self)
@@ -913,6 +915,12 @@ class CommTool(SessionHostMixin, QMainWindow):
         self._theme_apply_timer = QTimer(self)
         self._theme_apply_timer.setSingleShot(True)
         self._theme_apply_timer.timeout.connect(self._on_theme_changed)
+        if sys.platform == "darwin":
+            # 强制 Aqua 的应用切换系统明暗时不一定收到 paletteChanged。
+            self._appearance_timer = QTimer(self)
+            self._appearance_timer.setTimerType(Qt.VeryCoarseTimer)
+            self._appearance_timer.timeout.connect(self._system_appearance_changed)
+        QApplication.instance().paletteChanged.connect(self._system_appearance_changed)
         self._load_settings()
         self._restore_sessions_settings()
         self._io_reconcile_session_owners()
@@ -968,10 +976,55 @@ class CommTool(SessionHostMixin, QMainWindow):
             return s
         return THEMES.get(theme_id, {}).get("label", theme_id)
 
-    def _theme_id(self) -> str:
-        if not hasattr(self, "cb_theme"):
+    def _selected_theme(self):
+        """持久化仍使用原来的 theme ID，经典仅作为界面分组。"""
+        if not hasattr(self, "cb_skin"):
             return THEME_DEFAULT
+        skin = self.cb_skin.currentData()
+        if skin in GLASS_THEMES:
+            return skin
         return self.cb_theme.currentData() or THEME_DEFAULT
+
+    def _theme_id(self) -> str:
+        tid = self._selected_theme()
+        # 渲染日志时只读取缓存，避免在收发路径访问系统偏好。
+        return self._resolved_id if tid == getattr(self, "_styled_theme", None) else tid
+
+    def _skin_activated(self):
+        # 仅用户主动选经典时展开下一级。重启、切换配置及语言时不弹菜单。
+        if self.cb_skin.currentData() == "classic":
+            QTimer.singleShot(0, self.cb_theme.showPopup)
+
+    def _refresh_palette_icons(self, mode):
+        """预览使用与实际窗口相同的配色。仅在原配色、浅色、深色之间切换时重绘。"""
+        if self._palette_preview_mode == mode:
+            return
+        for row, tid in enumerate(CLASSIC_THEMES):
+            variant = classic_variant(tid, mode)
+            icon = glass.palette_icon(theme_for(variant), chrome_for(variant))
+            self.cb_theme.setItemIcon(row, icon)
+        self._palette_preview_mode = mode
+
+    def _appearance_for(self, tid):
+        combo = self.cb_appearance if tid in GLASS_THEMES else self.cb_classic_appearance
+        return combo.currentData()
+
+    def _restore_appearance(self):
+        for combo, key in ((self.cb_appearance, "appearance"),
+                           (self.cb_classic_appearance, "classic_appearance")):
+            index = combo.findData(self.settings.value(key, combo.itemData(0)))
+            combo.blockSignals(True)
+            combo.setCurrentIndex(max(0, index))
+            combo.blockSignals(False)
+
+    def _system_appearance_changed(self):
+        tid = self._selected_theme()
+        if not self._app_filter_installed:
+            return
+        current = resolved_id(tid, self._appearance_for(tid))
+        if (current != self._resolved_id or
+                (tid == "moonlight" and chrome_for(current)["accent"] != self._applied_accent)):
+            self._theme_apply_timer.start(0)
 
     def _set_state_color(self, opened: bool):
         """状态点色：打开 = 通用绿（任何主题都看得清）；关闭 = 主题 danger 红"""
@@ -1018,7 +1071,7 @@ class CommTool(SessionHostMixin, QMainWindow):
         self.resize(1140, 740)
         self.setMinimumSize(960, 600)
 
-        central = QWidget()
+        central = glass.Backdrop()
         central.setObjectName("Central")
         self.setCentralWidget(central)
 
@@ -1040,13 +1093,29 @@ class CommTool(SessionHostMixin, QMainWindow):
         self.cb_language.currentIndexChanged.connect(
             lambda i: self._set_language(self.cb_language.itemData(i)))
 
-        # 主题下拉 — 也在标题栏左侧
+        # 一级皮肤。只有「经典」显示二级配色下拉框。
+        self.cb_skin = self.title_bar.cb_skin
         self.cb_theme = self.title_bar.cb_theme
-        for theme_id in THEMES.keys():
-            self.cb_theme.addItem(self._theme_label(theme_id), theme_id)
-        self.cb_theme.setProperty("tr_tooltip", "theme_tip")
-        set_tooltip(self.cb_theme, self._t("theme_tip"))
-        self.cb_theme.currentIndexChanged.connect(lambda _: self._on_theme_changed())
+        for skin in ("classic", *GLASS_THEMES):
+            self.cb_skin.addItem(glass.skin_icon(skin), self._theme_label(skin), skin)
+        self._palette_preview_mode = None
+        for tid in CLASSIC_THEMES:
+            self.cb_theme.addItem(self._theme_label(tid), tid)
+        for combo, key in ((self.cb_skin, "theme_tip"), (self.cb_theme, "classic_palette_tip")):
+            combo.setProperty("tr_tooltip", key)
+            set_tooltip(combo, self._t(key))
+        self.cb_skin.currentIndexChanged.connect(self._on_theme_changed)
+        self.cb_skin.activated.connect(self._skin_activated)
+        self.cb_appearance = self.title_bar.cb_appearance
+        self.cb_classic_appearance = self.title_bar.cb_classic_appearance
+        for combo, modes in ((self.cb_appearance, APPEARANCES),
+                             (self.cb_classic_appearance, CLASSIC_APPEARANCES)):
+            for mode in modes:
+                combo.addItem(self._t("appearance_" + mode), mode)
+            combo.setProperty("tr_tooltip", "appearance_tip")
+            set_tooltip(combo, self._t("appearance_tip"))
+            combo.currentIndexChanged.connect(self._on_theme_changed)
+        self.cb_theme.currentIndexChanged.connect(self._on_theme_changed)
 
         # 「帮助」下拉按钮：放在 stretch 后、min/max/close 前；点开弹菜单含「关于」
         # （复用 open_about，里面有 检查更新/升级 功能，对应右下角版本号那边的入口）
@@ -1243,7 +1312,53 @@ class CommTool(SessionHostMixin, QMainWindow):
             b = getattr(self, name, None)
             if b is not None:
                 b.setMinimumWidth(0)          # 先撤回旧值，让 sizeHint 反映当前文本自然宽度
-                b.setMinimumWidth(b.sizeHint().width())
+                b.setMinimumWidth(34 if name.startswith("btn_font") else b.sizeHint().width())
+        if hasattr(self, "recv_stack"):
+            # 预设框需容纳当前语言的提示、内边距和箭头，不能挤掉右侧管理按钮。
+            preset = self.cb_conn_preset
+            preset.setMinimumWidth(max(100, preset.fontMetrics().horizontalAdvance(self._t("cpreset_none")) + 38))
+            self.row_conn_preset.layout().invalidate()
+            # 设置卡片左右各 14、边框各 1，侧栏滚动条 10。
+            row_width = self.row_conn_preset.minimumSizeHint().width() + 40
+            self.sidebar.setMinimumWidth(min(self.sidebar.maximumWidth(),
+                                             max(345 if self._lang == "en" else 305, row_width)))
+            self._fit_action_rows()
+
+    def _fit_action_rows(self):
+        """窄窗口把快速开始移到下一行，保留所有操作，避免英文按钮被挤裁。"""
+        if not hasattr(self, "_send_actions"):
+            return
+        row = self._recv_title_row
+        bar = self.quick_start_bar
+        inline = row.indexOf(bar) >= 0
+        # 翻译变更后，Qt 可能仍持有上一个语言的布局宽度。
+        bar.layout().invalidate()
+        row.invalidate()
+        required = row.sizeHint().width()
+        if not inline:
+            required += bar.sizeHint().width() + self._recv_title_sep.sizeHint().width() + 2*row.spacing()
+        wrap = self.recv_stack.width() < required + (0 if inline else 12)
+        if inline and wrap:
+            row.removeWidget(bar)
+            self.recv_stack.parentWidget().layout().insertWidget(1, bar)
+            self._recv_title_sep.hide()
+        elif not inline and not wrap:
+            self.recv_stack.parentWidget().layout().removeWidget(bar)
+            row.insertWidget(self._quick_start_index, bar)
+            self._recv_title_sep.show()
+
+        # 窄屏将发送按钮放在编辑框右侧，底栏保留所有快捷操作。
+        actions, editors = self._send_actions, self._send_editors
+        beside = editors.indexOf(self.btn_send) >= 0
+        actions.invalidate()
+        need = actions.sizeHint().width()
+        if beside:
+            need += self.btn_send.minimumWidth() + actions.spacing()
+        compact = self.recv_stack.width() < need
+        if compact != beside:
+            source, target = (actions, editors) if compact else (editors, actions)
+            source.removeWidget(self.btn_send)
+            target.addWidget(self.btn_send)
 
     def _ensure_on_screen(self):
         """确保窗口的『标题栏』落在某个屏幕工作区内、且够宽能抓得住。多显示器/分辨率变化后，
@@ -1795,6 +1910,12 @@ class CommTool(SessionHostMixin, QMainWindow):
             return False
         if event.type() not in self._ef_types:
             return False
+        if event.type() == QEvent.Resize:
+            if obj is getattr(self, "recv_stack", None):
+                self._fit_action_rows()
+            elif (obj is getattr(self, "quick_start_bar", None)
+                  and obj.width() < obj.sizeHint().width() and self._recv_title_row.indexOf(obj) >= 0):
+                QTimer.singleShot(0, self._fit_action_rows)
         # 主界面下拉框：未展开时吞滚轮，防止侧栏/发送区悬停滚动误改波特率等。
         if event.type() == QEvent.Wheel:
             combo = find_combo_ancestor(obj)
@@ -1974,8 +2095,7 @@ class CommTool(SessionHostMixin, QMainWindow):
             if self._tooltip_popup is not None:
                 self._tooltip_popup.hide()
             return False
-        tid = self.cb_theme.currentData() if hasattr(self, "cb_theme") else THEME_DEFAULT
-        t = THEMES.get(tid, THEMES[THEME_DEFAULT])
+        t = self._theme()
         # 配色刻意与 QSS 里的 QToolTip 一致（见 apply_style 的 tooltip_bg/fg）：dark 模式
         # 用浅底深字、light 用深底白字——这是有意的反差 tooltip（非写反），改这里要同步 QSS。
         bg = "#F2F2F7" if t.get("mode") == "dark" else "#1C1C1E"
@@ -2984,9 +3104,31 @@ class CommTool(SessionHostMixin, QMainWindow):
         if theme_id is not None:
             tid = theme_id
         else:
-            tid = self.cb_theme.currentData() if hasattr(self, "cb_theme") else THEME_DEFAULT
-        c = chrome_for(tid)
-        t = THEMES.get(tid, THEMES[THEME_DEFAULT])
+            tid = self._selected_theme()
+        self._styled_theme = tid
+        self.cb_theme.setVisible(tid not in GLASS_THEMES)
+        self.cb_appearance.setVisible(tid in GLASS_THEMES)
+        self.cb_classic_appearance.setVisible(tid not in GLASS_THEMES)
+        appearance = self._appearance_for(tid)
+        if hasattr(self, "_appearance_timer"):
+            if appearance == "system":
+                self._appearance_timer.start(2000)
+            else:
+                self._appearance_timer.stop()
+        self._resolved_id = resolved_id(tid, appearance)
+        c = chrome_for(self._resolved_id)
+        self._applied_accent = c["accent"]
+        is_glass = "skin" in c
+        self.btn_open.setIcon(glass.action_icon("power") if is_glass else QIcon())
+        self.btn_send.setIcon(glass.action_icon("send") if is_glass else QIcon())
+        self.btn_refresh.setIcon(glass.action_icon("refresh", c["ink"]) if is_glass else QIcon())
+        self.btn_refresh.setText("" if is_glass else "⟳")
+        t = theme_for(self._resolved_id)
+        if not is_glass:
+            self._refresh_palette_icons(t["mode"] if appearance == "system" else "original")
+        self.centralWidget().set_theme(t)
+        # 避免高频日志更新触发整张卡片的阴影模糊。
+        self.recv_stack.parentWidget().graphicsEffect().setEnabled("skin" not in t)
 
         # Tooltip 在 dark mode 用浅色 (反差)，light 用深色
         tooltip_bg, tooltip_fg = _term_vt.tooltip_colors(t.get("mode"))
@@ -4402,7 +4544,7 @@ class CommTool(SessionHostMixin, QMainWindow):
         self.cb_port.blockSignals(True)
         self.cb_port.clear()
         for device, label in port_list:
-            self.cb_port.addItem(label, device)
+            self.cb_port.addItem(self._t("no_ports") if device == "" else label, device)
         # keep_device=None -> leave Qt default; keep_device='' -> explicit no-port
         if keep_device is not None:
             self._serial_empty_selection = (keep_device == "")
@@ -4430,6 +4572,7 @@ class CommTool(SessionHostMixin, QMainWindow):
                         # 用户没察觉就打开成串口2」。口回来后下次扫描选回真实项。
                         self.cb_port.addItem(self._t("port_missing", port=keep_device), keep_device)
                         idx = self.cb_port.count() - 1
+                        self.cb_port.setItemData(idx, "port_missing", Qt.UserRole + 1)
                     else:
                         # 已超过宽限、口确实长期不在（拔出/掉驱动）：删掉占位、回落到第一个真实口
                         # （没有则不选），断开/拔出后下拉不再常驻「未检测到」残留项。
@@ -4633,7 +4776,7 @@ class CommTool(SessionHostMixin, QMainWindow):
 
     # ----- 主题 -----
     def _theme(self) -> dict:
-        return THEMES.get(self._theme_id(), THEMES[THEME_DEFAULT])
+        return theme_for(self._theme_id())
 
     def _apply_theme_label_styles(self, chrome: dict = None):
         c = chrome or chrome_for(self._theme_id())
@@ -4662,6 +4805,8 @@ class CommTool(SessionHostMixin, QMainWindow):
         self.apply_style()
         self._refresh_session_tab_styles()
         _workspace_ui.refresh_top_bar_icons(self)
+        self._align_send_card_cols()
+        self._fit_data_toolbar()
         # 2. 内联 setStyleSheet 的几处也跟着 chrome palette 刷
         c = chrome_for(self._theme_id())
         self._apply_theme_label_styles(c)
@@ -11917,14 +12062,24 @@ class CommTool(SessionHostMixin, QMainWindow):
         if hasattr(self, "cb_encoding"):
             self.cb_encoding.setItemText(0, self._t("encoding_auto"))
 
-        # 主题下拉的 9 项也跟着语言切换
+        # 只翻译占位项。保留设备名、当前选择和重连状态，不触发端口扫描。
+        if hasattr(self, "cb_port"):
+            with QSignalBlocker(self.cb_port):
+                for i in range(self.cb_port.count()):
+                    device = self.cb_port.itemData(i)
+                    if device == "":
+                        self.cb_port.setItemText(i, self._t("no_ports"))
+                    elif self.cb_port.itemData(i, Qt.UserRole + 1) == "port_missing":
+                        self.cb_port.setItemText(i, self._t("port_missing", port=device))
+
+        # 主题与明暗模式同步切换语言
         if hasattr(self, "cb_theme"):
-            self.cb_theme.blockSignals(True)
-            for i in range(self.cb_theme.count()):
-                tid = self.cb_theme.itemData(i)
-                if tid:
-                    self.cb_theme.setItemText(i, self._theme_label(tid))
-            self.cb_theme.blockSignals(False)
+            for combo in (self.cb_skin, self.cb_theme):
+                for i in range(combo.count()):
+                    combo.setItemText(i, self._theme_label(combo.itemData(i)))
+            for combo in (self.cb_appearance, self.cb_classic_appearance):
+                for i in range(combo.count()):
+                    combo.setItemText(i, self._t("appearance_" + combo.itemData(i)))
 
         # 网络设置区：动作按钮文案随协议/状态、字段行随协议显隐重算
         if hasattr(self, "cb_proto"):
@@ -12101,7 +12256,7 @@ class CommTool(SessionHostMixin, QMainWindow):
             "sw_tx_hex", "sw_append_newline", "sw_rx_hex", "sw_wrap",
             "sw_show_timestamp", "sw_packet_split", "sw_line_split",
             "sw_vconn_loop", "sw_udp_remote", "cb_checksum", "cb_append_nl",
-            "cb_encoding", "cb_theme", "cb_log_split", "cb_ts_format",
+            "cb_encoding", "cb_skin", "cb_theme", "cb_appearance", "cb_classic_appearance", "cb_log_split", "cb_ts_format",
             "cb_line_nl", "cb_hexdump_width", "cb_numview_type", "ed_period_ms",
             "sw_hexdump", "sw_numview", "sw_freeze_view", "sw_terminal",
             "sw_period", "sw_log_file", "btn_filter_hl", "cb_view_mode",
@@ -12173,7 +12328,10 @@ class CommTool(SessionHostMixin, QMainWindow):
             s.setValue("ts_format", self.cb_ts_format.currentData() or "absolute")
             s.setValue("freeze_view", getattr(self, "_freeze_view", False))
             s.setValue("encoding", self.cb_encoding.currentData())
-            s.setValue("theme", self.cb_theme.currentData())
+            s.setValue("theme", self._selected_theme())
+            s.setValue("classic_palette", self.cb_theme.currentData())
+            s.setValue("appearance", self.cb_appearance.currentData())
+            s.setValue("classic_appearance", self.cb_classic_appearance.currentData())
             s.setValue("packet_timeout", self.ed_packet_timeout.text())
             s.setValue("max_lines", self.ed_max_lines.text())
             s.setValue("filter_highlight", self.btn_filter_hl.isChecked())
@@ -12354,16 +12512,19 @@ class CommTool(SessionHostMixin, QMainWindow):
         # 触发一次 _on_encoding_changed 初始化增量解码器
         self._on_encoding_changed()
 
-        # 主题 — 按 theme_id 查 itemData
-        theme_saved = s.value("theme", THEME_DEFAULT) or THEME_DEFAULT
-        # 静默切到目标 idx — 不让 setCurrentIndex 在 __init__ 阶段触发 _on_theme_changed
-        # （此时 widget 还没完成首次 show，Qt setStyleSheet 不会完全 propagate 到子组件）
-        self.cb_theme.blockSignals(True)
-        for i in range(self.cb_theme.count()):
-            if self.cb_theme.itemData(i) == theme_saved:
-                self.cb_theme.setCurrentIndex(i)
-                break
-        self.cb_theme.blockSignals(False)
+        # v1.x 的 theme 是配色 ID。玻璃主题另存上次经典配色，切回时恢复。
+        theme_saved = s.value("theme", THEME_DEFAULT)
+        if not isinstance(theme_saved, str) or theme_saved not in THEMES:
+            theme_saved = THEME_DEFAULT
+        skin = theme_saved if theme_saved in GLASS_THEMES else "classic"
+        palette = theme_saved if skin == "classic" else s.value("classic_palette", THEME_DEFAULT)
+        for combo, value in ((self.cb_skin, skin), (self.cb_theme, palette)):
+            combo.blockSignals(True)
+            combo.setCurrentIndex(max(0, combo.findData(value)))
+            combo.blockSignals(False)
+        self._restore_appearance()
+        self._styled_theme = self._selected_theme()
+        self._resolved_id = resolved_id(self._styled_theme, self._appearance_for(self._styled_theme))
         # 推迟到 event loop 启动后再应用 — 此时所有 widget 已 show，setStyleSheet 全部生效。
         # Window-owned timer is cancelled automatically if a short-lived test/
         # host deletes the window before its first event-loop turn.
@@ -13623,7 +13784,7 @@ class CommTool(SessionHostMixin, QMainWindow):
             app_name=self._t("app_title"),
             version=APP_VERSION,
             icon=get_app_icon(),
-            theme_id=self.cb_theme.currentData() if hasattr(self, "cb_theme") else THEME_DEFAULT,
+            theme_id=self._theme_id(),
             on_quit=self._real_quit,
             auto_check=self.settings.value("auto_update_check", True, type=bool),
             on_auto_check_changed=self._set_auto_update_check,
@@ -13694,6 +13855,8 @@ class CommTool(SessionHostMixin, QMainWindow):
             pass
 
     def changeEvent(self, e):
+        if e.type() == QEvent.ActivationChange and self.isActiveWindow() and hasattr(self, "_theme_apply_timer"):
+            self._system_appearance_changed()
         if e.type() == e.WindowStateChange and hasattr(self, "title_bar"):
             self.title_bar.update_max_icon()
             # 最大化/还原后底部状态栏可能不重绘（尤其副屏），延迟一拍强制刷新
@@ -13707,6 +13870,8 @@ class CommTool(SessionHostMixin, QMainWindow):
                 import ctypes
                 from ctypes import wintypes
                 msg = wintypes.MSG.from_address(int(message))
+                if msg.message == 0x001A and hasattr(self, "_theme_apply_timer"):  # WM_SETTINGCHANGE
+                    self._system_appearance_changed()
                 if msg.message == 0x0024:  # WM_GETMINMAXINFO
                     # 无边框窗口最大化时限制到当前显示器的「工作区」，否则会覆盖任务栏 /
                     # 超出屏幕底部，导致状态栏被挤出看不到（尤其副屏没有任务栏时整屏覆盖）。
@@ -13863,7 +14028,7 @@ class CommTool(SessionHostMixin, QMainWindow):
         self._begin_workspace_autosave_pause()
         self._cancel_reconnect()
         self._ms_stop_all_cycles()       # 先停各会话循环定时器，避免销毁中触发 toast
-        for timer_name in ("_theme_apply_timer", "_restore_project_timer",
+        for timer_name in ("_theme_apply_timer", "_appearance_timer", "_restore_project_timer",
                            "_update_start_timer", "_update_timer",
                            "_log_sync_timer", "_rtt_catalog_start_timer"):
             timer = getattr(self, timer_name, None)
@@ -13939,7 +14104,7 @@ class CommTool(SessionHostMixin, QMainWindow):
             self._t("close_minimize"),
             self._t("close_quit"),
             self._t("close_cancel"),
-            theme_id=self.cb_theme.currentData() if hasattr(self, "cb_theme") else THEME_DEFAULT,
+            theme_id=self._theme_id(),
             parent=None,    # 与其它对话框一致，避免干扰主窗 WM_NCHITTEST
         )
         dlg.exec_()

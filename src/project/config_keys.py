@@ -28,7 +28,7 @@ CFG_KEYS = (
     "tx_hex", "append_newline", "append_nl_mode", "period_ms",
     "checksum_idx", "send_text",
     # 主题/语言
-    "theme", "language",
+    "theme", "appearance", "classic_appearance", "classic_palette", "language",
     # 多条发送 / 关键字 / 帧解析 / 绘图
     "multi_send_groups", "multi_send_group_idx", "multi_send_split", "snippets",
     "connection_presets",
@@ -67,5 +67,5 @@ CFG_KEYS = (
 
 # Keys kept local to the machine / user preference (not in project snapshot).
 PROJECT_PERSONAL_KEYS = frozenset((
-    "theme", "language", "auto_update_check",
+    "theme", "appearance", "classic_appearance", "classic_palette", "language", "auto_update_check",
 ))

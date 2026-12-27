@@ -5,6 +5,8 @@ import json
 import os
 import tempfile
 
+from project.config_keys import PROJECT_PERSONAL_KEYS
+
 
 PROJECT_FORMAT = "commtool-project"
 PROJECT_VERSION = 2
@@ -197,7 +199,7 @@ def save_project(path, payload):
 
 
 def prepare_project_settings(incoming, previous, allowed_keys,
-                             personal_keys=("theme", "language", "auto_update_check")):
+                             personal_keys=PROJECT_PERSONAL_KEYS):
     """过滤工程键；个人偏好始终采用本机值，其它缺项回默认，禁止跨工程泄漏。"""
     incoming = dict(incoming or {})
     previous = dict(previous or {})

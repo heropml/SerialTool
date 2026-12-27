@@ -103,8 +103,9 @@ def build(app):
     layout.setSpacing(10)
 
     title_row = QHBoxLayout()
+    # 统一使用布局间距，避免额外的固定空隙在英文窄窗口下挤叠按钮。
+    title_row.setSpacing(6)
     title_row.addWidget(app._tr_label("data_area", 13, bold=True))
-    title_row.addSpacing(10)
     app.legend_label = QLabel(
         f'<span style="color:{COLOR_TEXT_SECONDARY};">{app._t("legend_rx")}</span>'
         f'&nbsp;&nbsp;'
@@ -113,18 +114,14 @@ def build(app):
     app.legend_label.setFont(ui_font(10))
     app.legend_label.setStyleSheet("background: transparent;")
     title_row.addWidget(app.legend_label)
-    title_row.addSpacing(6)
 
     # 竖分隔线：把「一收 → 发」图例与后面的快速开始区分开（样式同标题栏分隔线）
     title_sep = QFrame()
     title_sep.setObjectName("TitleSeparator")
     title_sep.setFrameShape(QFrame.VLine)
     title_row.addWidget(title_sep)
-    title_row.addSpacing(6)
 
-    # Empty-state onboarding: real actions, kept compact so it does not cover
-    # the receive view. It disappears as soon as the active session has data.
-    # 位置在标题行中间的空白处（图例与右侧控件之间），不再单独占一行；
+    # 快速开始常显，玻璃主题的窄窗口空间不足时移到标题行下方。
     # 样式上不自带底板，按钮与右侧 GhostBtn 同款，避免标题行里出现两层贴片。
     app.quick_start_bar = QFrame()
     app.quick_start_bar.setObjectName("QuickStartBar")
@@ -148,6 +145,9 @@ def build(app):
         setattr(app, attr, button)
         quick.addWidget(button)
     quick.addStretch(1)
+    app._recv_title_row = title_row
+    app._recv_title_sep = title_sep
+    app._quick_start_index = title_row.count()
     title_row.addWidget(app.quick_start_bar)
 
     title_row.addStretch(1)
@@ -157,14 +157,12 @@ def build(app):
     app.cb_kw_group.setMinimumWidth(96)
     app.cb_kw_group.currentIndexChanged.connect(app._on_kw_group_changed)
     title_row.addWidget(app.cb_kw_group)
-    title_row.addSpacing(6)
 
     app.btn_keyword = QPushButton(app._t("kw_highlight"))
     app.btn_keyword.setObjectName("GhostBtn")
     app.btn_keyword.setProperty("tr_text", "kw_highlight")
     app.btn_keyword.clicked.connect(app.open_keyword_highlight)
     title_row.addWidget(app.btn_keyword)
-    title_row.addSpacing(6)
 
     # 只显高亮行：可切换按钮，开启后数据区只保留命中关键字的行（折叠其余）
     app.btn_filter_hl = QPushButton(app._t("filter_highlight"))
@@ -173,12 +171,9 @@ def build(app):
     app.btn_filter_hl.setProperty("tr_text", "filter_highlight")
     app.btn_filter_hl.toggled.connect(app._on_filter_hl_toggled)
     title_row.addWidget(app.btn_filter_hl)
-    title_row.addSpacing(6)
 
     # 波形图 / 帧解析 / Modbus 主机 已挪到标题栏「功能」菜单（见 _show_titlebar_func_menu），
     # 数据区工具栏只留数据显示相关（关键字高亮 / 只显高亮行 / 字号）。
-    title_row.addSpacing(2)
-
     app.btn_font_dec = QPushButton("A−")
     app.btn_font_dec.setObjectName("IconBtn")
     app.btn_font_dec.setFixedSize(34, 30)

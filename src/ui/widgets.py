@@ -5,7 +5,7 @@ from PyQt5.QtCore import (Qt, QEvent, QPropertyAnimation, QEasingCurve, QPoint,
                           QRect, QSize, pyqtSignal, pyqtProperty)
 from PyQt5.QtGui import QColor, QPainter, QBrush, QIcon, QPen, QPalette
 from PyQt5.QtWidgets import (QWidget, QLabel, QPushButton, QFrame, QHBoxLayout,
-                             QVBoxLayout, QComboBox, QLineEdit, QLayout,
+                             QVBoxLayout, QComboBox, QLineEdit, QLayout, QStyle, QStyledItemDelegate,
                              QGraphicsDropShadowEffect, QMainWindow, QApplication)
 from ui.theme import COLOR_TEXT, COLOR_TEXT_SECONDARY, COLOR_GREEN
 from ui.fonts import ui_font
@@ -220,6 +220,42 @@ class _CtrlBtn(QPushButton):
 
 
 # ============== 自定义标题栏 ==============
+class _SkinMenuDelegate(QStyledItemDelegate):
+    """皮肤和经典配色共用标题栏的图标尺寸，右侧勾选标记不随悬停移动。"""
+
+    def sizeHint(self, option, index):
+        combo = self.parent()
+        fm = combo.fontMetrics()
+        width = combo.iconSize().width() + 30 + fm.horizontalAdvance(combo.itemText(index.row()))
+        return QSize(width, max(28, fm.height() + 10))
+
+    def paint(self, painter, option, index):
+        combo = self.parent()
+        rect = option.rect
+        selected = option.state & QStyle.State_Selected
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        if selected:
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(option.palette.highlight())
+            painter.drawRoundedRect(rect.adjusted(0, 1, 0, -1), 5, 5)
+        icon_rect = QRect(QPoint(), combo.iconSize())
+        icon_rect.moveTopLeft(QPoint(rect.x() + 4, rect.y() + (rect.height() - icon_rect.height()) // 2))
+        combo.itemIcon(index.row()).paint(painter, icon_rect, Qt.AlignCenter, QIcon.Normal)
+        color = option.palette.color(QPalette.HighlightedText if selected else QPalette.Text)
+        painter.setPen(color)
+        painter.setFont(combo.font())
+        label = rect.adjusted(icon_rect.width() + 10, 0, -20, 0)
+        text = combo.fontMetrics().elidedText(combo.itemText(index.row()), Qt.ElideRight, label.width())
+        painter.drawText(label, Qt.AlignLeft | Qt.AlignVCenter, text)
+        if index.row() == combo.currentIndex():
+            painter.setPen(QPen(color, 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            painter.translate(rect.right() - 10, rect.center().y())
+            painter.drawLine(-4, 0, -1, 3)
+            painter.drawLine(-1, 3, 4, -3)
+        painter.restore()
+
+
 class TitleBar(QWidget):
     HEIGHT = 36
 
@@ -253,10 +289,25 @@ class TitleBar(QWidget):
         self.cb_language.setFixedHeight(26)
         layout.addWidget(self.cb_language)
 
+        self.cb_skin = QComboBox()
+        self.cb_skin.setMinimumWidth(120)
         self.cb_theme = QComboBox()
-        self.cb_theme.setMinimumWidth(120)
-        self.cb_theme.setFixedHeight(26)
-        layout.addWidget(self.cb_theme)
+        self.cb_theme.setMinimumWidth(155)
+        self.cb_skin.setIconSize(QSize(16, 16))
+        self.cb_theme.setIconSize(QSize(24, 14))
+        for combo in (self.cb_skin, self.cb_theme):
+            combo.setFixedHeight(26)
+            combo.setItemDelegate(_SkinMenuDelegate(combo))
+            layout.addWidget(combo)
+        self.cb_appearance = QComboBox()
+        self.cb_appearance.setMinimumWidth(100)
+        self.cb_appearance.setFixedHeight(26)
+        self.cb_appearance.hide()
+        layout.addWidget(self.cb_appearance)
+        self.cb_classic_appearance = QComboBox()
+        self.cb_classic_appearance.setMinimumWidth(100)
+        self.cb_classic_appearance.setFixedHeight(26)
+        layout.addWidget(self.cb_classic_appearance)
 
         layout.addStretch(1)
 

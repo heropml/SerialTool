@@ -41,6 +41,11 @@ _CH_COLORS = ["#FF453A", "#32D74B", "#0A84FF", "#FF9F0A", "#BF5AF2",
               "#5AC8FA", "#FFD60A", "#FF2D55", "#30D158", "#64D2FF",
               "#AC8E68", "#8E8E93"]
 
+# 浅色玻璃面板上减低明度，尤其是绿、黄、青通道。通道顺序和原色相保持一致。
+_LIGHT_CH_COLORS = ["#CD3027", "#138035", "#125CCA", "#B05800", "#9436BE",
+                    "#007991", "#907000", "#C01C58", "#007454", "#266BA0",
+                    "#825835", "#646476"]
+
 # 滚动窗口可选点数
 _MAXPTS = [200, 500, 1000, 2000, 5000]
 
@@ -86,6 +91,7 @@ class PlotDialog(QDialog):
         self._hex_header = b""       # HEX 模式帧头过滤（空=每包一帧、不过滤）
         self._hex_header_valid = True
         self._loading_cfg = False     # 恢复配置时屏蔽下拉框信号触发的回写
+        self._channel_colors = _CH_COLORS
         self._channels = []          # [{name, xs(deque), ys(deque), curve, color, cb}]
         self._pos_to_idx = {}        # 文本/帧解析：逻辑位置 → _channels 中的实际下标
         self._name_to_idx = {}       # 寄存器联动：tag → 通道下标（按名而非位置定位）
@@ -451,7 +457,7 @@ class PlotDialog(QDialog):
     def _ensure_channel(self, i, name=None):
         while len(self._channels) <= i:
             idx = len(self._channels)
-            color = _CH_COLORS[idx % len(_CH_COLORS)]
+            color = self._channel_colors[idx % len(self._channel_colors)]
             nm = name if (name and len(self._channels) == i) else f"CH{idx + 1}"
             curve = self.plot.plot([], [], pen=pg.mkPen(color, width=2), name=nm)
             cb = QCheckBox(nm)
@@ -1199,6 +1205,12 @@ class PlotDialog(QDialog):
         _style_combo_popups(self, c)
         # pyqtgraph 配色跟随主题
         self.plot.setBackground(c["card_bg"])
+        self._channel_colors = _LIGHT_CH_COLORS if c.get("skin") and not c["dark"] else _CH_COLORS
+        for idx, ch in enumerate(self._channels):
+            color = self._channel_colors[idx % len(self._channel_colors)]
+            ch["color"] = color
+            ch["curve"].setPen(pg.mkPen(color, width=2))
+            ch["cb"].setStyleSheet(f"color:{color}; font-weight:600;")
         axis_pen = pg.mkPen(c["separator"])
         text_pen = pg.mkPen(c["text"])
         for ax in ("left", "bottom", "top", "right"):

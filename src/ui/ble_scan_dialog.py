@@ -476,8 +476,7 @@ class BleScanDialog(QDialog):
     def _refresh_filter_popup_theme(self):
         if self._filter_popup is None:
             return
-        c = chrome_for(self.app.cb_theme.currentData() if hasattr(
-            self.app, "cb_theme") else None)
+        c = chrome_for(self.app._theme_id())
         self._filter_popup.setStyleSheet(localize_qss("""
             QDialog#BleFilterPopup {{
                 background-color: {card}; border: 1px solid {sep}; border-radius: 12px;
@@ -500,8 +499,7 @@ class BleScanDialog(QDialog):
     def _refresh_rssi_popup_theme(self):
         if self._rssi_popup is None:
             return
-        c = chrome_for(self.app.cb_theme.currentData() if hasattr(
-            self.app, "cb_theme") else None)
+        c = chrome_for(self.app._theme_id())
         self._rssi_popup.setStyleSheet(localize_qss("""
             QDialog#BleRssiPopup {{
                 background-color: {card}; border: 1px solid {sep}; border-radius: 12px;
@@ -567,7 +565,7 @@ class BleScanDialog(QDialog):
         self._refresh_detail()
 
     def refresh_theme(self):
-        tid = self.app.cb_theme.currentData() if hasattr(self.app, "cb_theme") else None
+        tid = self.app._theme_id()
         c = chrome_for(tid)
         qss = _dialog_list_qss(c) + """
         QLabel#MsHint {{ color: {sec}; font-size: 11px; }}
@@ -1275,7 +1273,7 @@ class BleScanDialog(QDialog):
         self._renumber_rows()
 
     def _chrome(self):
-        tid = self.app.cb_theme.currentData() if hasattr(self.app, "cb_theme") else None
+        tid = self.app._theme_id()
         return chrome_for(tid)
 
     def _paint_row(self, row, stale):

@@ -234,6 +234,12 @@ def build(app):
     app.btn_send.clicked.connect(app._on_send_clicked)
     btn_row.addWidget(app.btn_send)
 
+    app._send_actions = btn_row
+    app._send_editors = editors
+    for button in (app.btn_multi, app.btn_ms_cycle, app.btn_load, app.btn_clear_tx, app.btn_autoreply):
+        button.setProperty("sendColumn", True)
+    for button in (app.btn_snippets, app.btn_send_hist, app.btn_xfer):
+        button.setProperty("sendAction", True)
     layout.addLayout(btn_row)
     return card
 

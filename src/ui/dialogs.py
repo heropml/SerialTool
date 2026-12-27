@@ -9,6 +9,8 @@ from PyQt5.QtWidgets import (QDialog, QWidget, QLabel, QPushButton, QFrame, QLin
                              QGraphicsDropShadowEffect, QColorDialog,
                              QListWidget, QListWidgetItem, QSplitter,
                              QTableWidget, QHeaderView, QAbstractItemView, QFileDialog, QMenu)
+from ui.glass import style_chevron
+from ui.app_style import glass_dialog_qss
 from ui.theme import chrome_for, THEME_DEFAULT
 from automation import seq_context
 from automation import sequence_dataset
@@ -166,7 +168,7 @@ class CloseDialog(_DragFramelessMixin, QDialog):
             border: 1px solid {c['separator']}; background-color: {c['input_bg']}; }}
         QCheckBox::indicator:hover {{ border: 1px solid {c['accent']}; }}
         QCheckBox::indicator:checked {{ background-color: {c['accent']}; border: 1px solid {c['accent']}; }}
-        """
+        """ + glass_dialog_qss(c, frameless=True)
 
     def _on_min(self):
         self._result_val = self.RESULT_MIN
@@ -629,7 +631,7 @@ class InfoDialog(_DragFramelessMixin, QDialog):
         }}
         QPushButton#DialogGhostBtn:hover  {{ background-color: {c['ghost_hover']}; }}
         QPushButton#DialogGhostBtn:pressed{{ background-color: {c['ghost_pressed']}; }}
-        """
+        """ + glass_dialog_qss(c, frameless=True)
 
 
 def _make_list_scroll():
@@ -722,13 +724,6 @@ def _dialog_list_qss(c):
         selection-background-color: {c['input_bg']}; selection-color: {c['text']};
     }}
     QComboBox::drop-down {{ border: none; width: 22px; }}
-    QComboBox::down-arrow {{
-        image: none;
-        border-left: 4px solid transparent;
-        border-right: 4px solid transparent;
-        border-top: 5px solid {c['text_sec']};
-        margin-right: 8px;
-    }}
     QComboBox QAbstractItemView {{
         background-color: {c['combo_dropdown_bg']}; color: {c['text']};
         border: 1px solid {c['separator']}; border-radius: 0px; padding: 4px;
@@ -744,7 +739,7 @@ def _dialog_list_qss(c):
         font-size: 13px; font-weight: bold;
     }}
     QPushButton#MsDelBtn:hover {{ color: {c['danger']}; }}
-    """
+    """ + glass_dialog_qss(c)
 
 
 def _style_one_combo_popup(combo, c):
@@ -754,6 +749,7 @@ def _style_one_combo_popup(combo, c):
     reach it. Leave it hidden unless the user already opened that dropdown.
     """
     try:
+        style_chevron(combo, c)
         view = combo.view()
         win = view.window()
         win.setStyleSheet(

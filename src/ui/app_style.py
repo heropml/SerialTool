@@ -2,6 +2,8 @@
 """Global application QSS builder (theme-driven). B5 thin extract from CommTool.apply_style."""
 from __future__ import annotations
 
+from PyQt5.QtGui import QColor
+
 from ui.theme import _mix
 
 
@@ -21,6 +23,10 @@ def build_app_qss(chrome, theme, tooltip_bg, tooltip_fg):
             background-color: {c['card_bg']};
             border-radius: 14px;
             border: {c.get('card_border', '0px')};
+        }}
+        QFrame#SettingsGroup {{
+            border: 1px solid {c.get('ink', 'rgba(0,122,255,0.7)')}; border-radius: 8px;
+            background: transparent;
         }}
         QLabel {{ color: {c['text']}; background: transparent; }}
         QComboBox, QLineEdit {{
@@ -45,13 +51,6 @@ def build_app_qss(chrome, theme, tooltip_bg, tooltip_fg):
         }}
         QComboBox::drop-down {{ border: none; width: 22px; }}
         QComboBox {{ combobox-popup: 0; }} /* 使用列表绘制，确保选中项遵循 selection-color。 */
-        QComboBox::down-arrow {{
-            image: none;
-            border-left: 4px solid transparent;
-            border-right: 4px solid transparent;
-            border-top: 5px solid {c['text_sec']};
-            margin-right: 8px;
-        }}
         QComboBox QAbstractItemView {{
             background-color: {c['combo_dropdown_bg']};
             color: {c['text']};
@@ -87,6 +86,8 @@ def build_app_qss(chrome, theme, tooltip_bg, tooltip_fg):
             padding: 5px 12px;
             min-height: 18px;
         }}
+        QPushButton#GhostBtn[sendColumn="true"] {{ padding: 4px 6px; font-size: 12px; }}
+        QPushButton#GhostBtn[sendAction="true"] {{ padding: 4px 5px; font-size: 11px; }}
         QPushButton#GhostBtn:hover {{ background-color: {c['ghost_hover']}; }}
         QPushButton#GhostBtn:pressed {{ background-color: {c['ghost_pressed']}; }}
         QPushButton#GhostBtnSm {{
@@ -243,7 +244,7 @@ def build_app_qss(chrome, theme, tooltip_bg, tooltip_fg):
             color: {c['text']};
             border: 1px solid transparent;
             border-radius: 6px;
-            padding: 2px 14px;
+            padding: 2px 8px;
             font-size: 12px;
             font-weight: 600;
         }}
@@ -400,7 +401,8 @@ def build_app_qss(chrome, theme, tooltip_bg, tooltip_fg):
             font-size: 12px;
             color: {c['text']};
         }}
-        QWidget#TitleBar QComboBox:hover {{
+        /* macOS 上弹窗可能截走 Leave 事件，标题栏只在下拉列表展开时高亮。 */
+        QWidget#TitleBar QComboBox:on {{
             background-color: {c['title_combo_hover']};
         }}
         QWidget#TitleBar QComboBox::drop-down {{
@@ -429,7 +431,106 @@ def build_app_qss(chrome, theme, tooltip_bg, tooltip_fg):
         QPushButton#SidebarPinBtn:pressed {{
             background-color: {c['ghost_pressed']};
         }}
+        """ + _glass_qss(c)
+
+
+def _surface(top, bottom):
+    return f"qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {top},stop:1 {bottom})"
+
+
+def glass_dialog_qss(c, frameless=False):
+    if "skin" not in c:
+        return ""
+    if frameless:
+        return f"""
+        QFrame#DialogCard {{
+            background: {_surface(c['card_bg'], c['window_bg'])}; border: 1px solid {c['separator']};
+        }}
         """
+    return f"""
+    QDialog {{ background: {_surface(c['window_bg'], c['card_bg'])}; }}
+    QFrame#MsRow {{ border: 1px solid {c['separator']}; }}
+    QLineEdit, QComboBox, QTextEdit, QPlainTextEdit {{ selection-color: white; }}
+    QPushButton#MsGhostBtn, QPushButton#PlotGhostBtn {{
+        color: {c['ink']}; border: 1px solid {c['separator']}; border-radius: 9px;
+    }}
+    """
+
+
+def _glass_qss(c):
+    if "skin" not in c:
+        return ""
+    dark = c["dark"]
+    edge = "rgba(255,255,255,54)" if dark else "rgba(255,255,255,210)"
+    tint = "rgba(18,23,38,88)" if dark else "rgba(255,255,255,72)"
+    top = "rgba(255,255,255,30)" if dark else "rgba(255,255,255,175)"
+    base = "rgba(255,255,255,12)" if dark else "rgba(255,255,255,86)"
+    card = QColor(c["card_bg"])
+
+    def frost(alpha):
+        return f"rgba({card.red()},{card.green()},{card.blue()},{alpha})"
+
+    primary = _surface(_mix(c["accent"], "#FFFFFF", .10), _mix(c["accent"], "#000000", .05))
+    ghost = _surface(_mix(c["ghost_bg"], "#FFFFFF", .055 if dark else .6), c["ghost_bg"])
+    return f"""
+    QWidget#Central, QWidget#Content, QWidget#WorkspaceHost, QWidget#WorkspacePage {{
+        background: transparent;
+    }}
+    QWidget#TitleBar {{ background: transparent; border: none; }}
+    QWidget#WorkbenchBar {{ background: {tint}; border: none; }}
+    QWidget#TitleBar QComboBox, QPushButton#TbHelpBtn, QPushButton#ProjectBtn {{
+        background: {_surface(top, base)}; border: 1px solid {edge}; border-radius: 12px;
+    }}
+    QWidget#TitleBar QComboBox:on, QPushButton#TbHelpBtn:hover, QPushButton#ProjectBtn:hover {{
+        background: {c['ghost_hover']}; border-color: {c['ink']};
+    }}
+    QFrame#Card, QFrame#WorkspaceToolCard {{
+        background: {_surface(frost(240), frost(211))};
+        border: 1px solid {edge}; border-radius: 16px;
+    }}
+    QWidget#SidebarHost QFrame#Card {{
+        background: {_surface(frost(211), frost(164))};
+    }}
+    QComboBox, QLineEdit {{
+        background: {_surface(c['input_bg'], c['input_focus_bg'])};
+        border: 1px solid {c['separator']}; border-radius: 8px;
+        selection-color: #FFFFFF;
+    }}
+    QComboBox:focus, QLineEdit:focus, QTextEdit#RecvBox:focus, QTextEdit#SendBox:focus {{
+        border-color: {c['ink']};
+    }}
+    QTextEdit#RecvBox, QTextEdit#SendBox {{ selection-color: white; }}
+    QPushButton#GhostBtn, QPushButton#GhostBtnSm, QPushButton#QuickStartBtn,
+    QPushButton#IconBtn, QPushButton#MsQuickBtn {{
+        color: {c['ink']}; background: {ghost}; border: 1px solid {c['separator']};
+        border-top-color: {edge}; border-radius: 9px;
+    }}
+    QPushButton#QuickStartBtn, QPushButton#GhostBtn {{
+        font-size: 12px; padding: 4px 8px;
+    }}
+    QPushButton#GhostBtnSm {{ padding: 2px 5px; }}
+    QPushButton#IconBtn {{ padding: 0px; border-radius: 8px; }}
+    QPushButton#QuickStartBtn {{ padding: 4px 6px; font-size: 11px; }}
+    QPushButton#GhostBtn:hover, QPushButton#GhostBtnSm:hover, QPushButton#QuickStartBtn:hover,
+    QPushButton#IconBtn:hover, QPushButton#MsQuickBtn:hover {{
+        background: {c['ghost_hover']}; border-color: {c['ink']}; color: {c['ink']};
+    }}
+    QPushButton#GhostBtn:pressed, QPushButton#GhostBtnSm:pressed, QPushButton#QuickStartBtn:pressed {{
+        background: {c['ghost_pressed']};
+    }}
+    QPushButton#WorkbenchBtn {{ border-radius: 12px; }}
+    QTabBar#SessionTabs::tab {{ border-radius: 12px; }}
+    QPushButton#PrimaryBtn {{ padding: 4px 10px; border-radius: 15px; border: 1px solid {edge}; }}
+    QPushButton#PrimaryBtn, QPushButton#WorkspaceOpenBtn, QPushButton#WorkbenchBtn[active="true"],
+    QPushButton#GhostBtn:checked, QPushButton#GhostBtn[arActive="true"], QTabBar#SessionTabs::tab:selected {{
+        color: #FFFFFF; background: {primary}; border-color: {edge};
+    }}
+    QPushButton#PrimaryBtn:hover, QPushButton#WorkspaceOpenBtn:hover {{ background: {c['accent_hover']}; }}
+    QPushButton#PrimaryBtn:pressed {{ background: {c['accent_pressed']}; }}
+    QPushButton#PrimaryBtn[state="open"] {{ background: #C02940; }}
+    QPushButton#PrimaryBtn[state="open"]:hover {{ background: #D53648; }}
+    QLabel#WorkspaceToolIcon {{ color: {c['ink']}; }}
+    """
 
 
 def polish_widget_tree(root):

@@ -134,7 +134,7 @@ fi
 # 不跟随 macOS 系统暗色：本 app 用自带 QSS 主题统一上色。若跟随系统暗色，QTableWidget /
 # QHeaderView / QScrollArea 视口等原生控件在暗色下不认 QSS 背景，会变黑底，叠上浅色主题的
 # 深色文字 → 帧解析 / 波形图等弹窗黑底看不清（主窗口不用这些控件所以正常）。强制 Aqua(浅)
-# 系统外观后，原生控件回到浅底，9 套 QSS 主题(浅/深)照常生效。
+# 系统外观后，原生控件回到浅底。玻璃主题通过 NSUserDefaults 单独读取系统明暗。
 plutil -replace NSRequiresAquaSystemAppearance -bool true "$APP/Contents/Info.plist" 2>/dev/null \
     || plutil -insert NSRequiresAquaSystemAppearance -bool true "$APP/Contents/Info.plist"
 echo " 禁用系统暗色外观跟随: NSRequiresAquaSystemAppearance=true"

@@ -15,10 +15,6 @@ from ui.widgets import Card, CollapsibleSection, IOSSwitch, SuffixLineEdit
 from ui.ui_options import APPEND_NL_OPTIONS, TERM_ENTER_OPTIONS
 
 MAIN_W = 90
-_TERM_FRAME_QSS = (
-    "QFrame#SettingsGroup{border:1px solid rgba(0,122,255,0.7);border-radius:8px;"
-    "background:transparent;}"
-)
 
 
 def term_section_expanded(saved_expanded, terminal_on):
@@ -99,7 +95,6 @@ def build(app):
 
     term_frame = QFrame()
     term_frame.setObjectName("SettingsGroup")
-    term_frame.setStyleSheet(_TERM_FRAME_QSS)
     tg = QGridLayout(term_frame)
     tg.setContentsMargins(10, 6, 10, 6)
     tg.setColumnStretch(0, 1)

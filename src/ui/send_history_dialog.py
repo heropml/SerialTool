@@ -91,7 +91,7 @@ class SendHistoryDialog(QDialog):
         self._reload()
 
     def refresh_theme(self):
-        tid = self.app.cb_theme.currentData() if hasattr(self.app, "cb_theme") else None
+        tid = self.app._theme_id()
         c = chrome_for(tid)
         # Match MultiSend / Snippets: MsGhostBtn from _dialog_list_qss + list/search skin.
         qss = _dialog_list_qss(c) + f"""
