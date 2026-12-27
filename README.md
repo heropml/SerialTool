@@ -191,9 +191,9 @@ CommTool（通信调试工具）由原 SerialTool 与 NetworkTool 合并：左�
 - **侧栏自动隐藏**：点连接设置右上角图钉收成竖标签；悬停或点击展开，移开约半秒收回，再点图钉恢复固定。快速扫过不展开，切换工作台会关闭浮层；输入框编辑、下拉或模态框交互期间保持展开。自动隐藏状态与固定宽度随配置保存。
 - **状态栏**
   - 左下：状态点（红 = 未连接 / 绿 = 已连接·监听·已绑定）+ 连接状态文本（串口 `● COM3 @ 115200`；网络 `● TCP 监听 / ● 已连接 / ● UDP / ● 组播 地址:端口`；Virtual `● Virtual`）+ RX/TX 收发统计（字节 · 包数 · 实时速率，详见 v1.1.0）
-- 右下显示版本号 `v1.9.1`（从 `version.py` 同步）。有新版时可点「● 可更新 vX」。左侧显示当前实时记录文件路径（📝）。
+- 右下显示版本号 `v2.0.0`（从 `version.py` 同步）。有新版时可点「● 可更新 vX」。左侧显示当前实时记录文件路径（📝）。
 - **多语言切换**：标题栏左上下拉（**简体中文 / English / 繁體中文**），**无需重启**，所有 UI 文字（标签、按钮、占位提示、错误消息、文件对话框）瞬间切换
-- **主题切换**：标题栏左上紧挨语言的第二个下拉，**10 个配色方案**：
+- **主题切换**：从标题栏的语言菜单旁选择月白、极光、松岚、落霞或经典。四款玻璃皮肤可跟随系统或固定浅色、深色。选择「经典」展开以下十种配色，支持原配色或跟随系统。
 
   | 主题 | mode | 风格 |
   |---|---|---|
@@ -292,7 +292,7 @@ CommTool/
 ├── src/                    Python 源码（领域分包，import 形如 from transport.serial_io import …）
 │   ├── main.py             入口：HiDPI + QApplication + 启动 CommTool
 │   ├── main_window.py      主窗口 CommTool 主体类（最大模块，仍留在 src 根）
-│   ├── version.py          版本号单点真源 (__version__ = "1.9.1")
+│   ├── version.py          版本号单点真源 (__version__ = "2.0.0")
 │   ├── updater.py          在线更新（urllib 检查/下载 + certifi 根证书 + 跑安装向导）
 │   ├── app_icon.py         运行时图标加载（resource_path / get_app_icon）
 │   ├── icon_data.py        128×128 PNG base64（运行时图标）
@@ -573,7 +573,7 @@ python -c "import base64, textwrap; b64 = '\n'.join(textwrap.wrap(base64.b64enco
 
 ### 9.8 主题系统
 
-每个主题只定义 4 个核心色 + `mode`：
+经典配色定义 4 个核心色和 `mode`。玻璃皮肤通过 `resolved_id()` 解析明暗，`ui/glass.py` 缓存窗口背景并绘制预览。
 
 ```python
 "ubuntu": {"mode": "dark", "bg": "#300A24", "fg": "#EEEEEC", "tx": "#3465A4", "ts": "#888A85"}
@@ -719,3 +719,4 @@ python -c "import base64, textwrap; b64 = '\n'.join(textwrap.wrap(base64.b64enco
 > 若将来需要闭源 / 商业分发，可把 PyQt5 换成 PySide6（LGPL）后再改用宽松协议。
 
 Copyright © 2026 heropml. Licensed under the GNU General Public License v3.0.
+- **v80 (v2.0.0)** 新增月白、极光、松岚和落霞。经典保留十种配色与旧配置，新增缩略图和明暗偏好，改善窄窗口的三语布局。

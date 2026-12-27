@@ -9,11 +9,11 @@
 ## Contents
 
 - [Quick Start](#quick-start)
+- [What's New in v2.0.0](#whats-new-in-v200)
 - [What's New in v1.9.1](#whats-new-in-v191)
 - [What's New in v1.9.0](#whats-new-in-v190)
 - [What's New in v1.8.9](#whats-new-in-v189)
 - [What's New in v1.8.8](#whats-new-in-v188)
-- [What's New in v1.8.7](#whats-new-in-v187)
 - [Features](#features)
   - [Connection](#connection)
   - [Receiving Data](#receiving-data)
@@ -46,6 +46,12 @@ On an empty terminal, use the **Quick start** bar for a Virtual loopback, a bund
 
 ---
 
+## What's New in v2.0.0
+
+- Use the menu next to the language picker to choose Moonlight, Aurora, Pine Mist or Sunset. Each follows the system by default. Select Light or Dark to keep a fixed appearance.
+- Choose Classic to open the ten existing color schemes with thumbnail previews. Original preserves each palette. Choose System to follow the desktop appearance.
+- Narrow windows now rearrange Quick Start and send controls. This update also fixes overlapping buttons, clipped English labels and lingering menu outlines.
+
 ## What's New in v1.9.1
 
 - The terminal send box supports clicking within text, dragging to select, typing with an input method, and using the standard keyboard shortcuts and context menu.
@@ -67,15 +73,6 @@ On an empty terminal, use the **Quick start** bar for a Virtual loopback, a bund
 - Terminal mode shows the current command as each keystroke is sent. Press Enter or click Send to transmit the selected line ending and clear the preview. Local echo follows cursor edits and deletions. Text committed through an input method is also sent.
 - Each serial or RTT tab writes its own HEX or terminal text log, including in the background. Turning on live logging opens the file chooser on the first click. A manual reconnect prompts for a new file if logging was active. A file chosen during the handshake remains selected.
 - Serial display, logs and recordings use the time of the underlying read. The RX status bar shows read chunks and, when configured, silence-delimited groups and decoded frames. Hover over RX for byte and chunk rates. The 20 ms boundary uses the interval between reads.
-
-## What's New in v1.8.7
-
-- Serial connections default to QSerialPort in a dedicated thread. The main window and serial bridge share the connection interface. Set `COMMTOOL_SERIAL_BACKEND=pyserial` before startup to compare backends.
-- The 20ms silence framer uses read timestamps. Parity, framing, break and unsupported optional modem-line operations allow the data connection to continue.
-- Mark/Space parity on macOS and 1.5 stop bits on POSIX are rejected explicitly. Driver-rejected live settings produce a notice and restore the controls after successful rollback. Failed rollback closes the connection and cleans up the thread.
-- Sending returns the byte count accepted into Qt's output queue, with a 4MiB backlog limit. Write failure clears the output and closes the connection.
-- Update checks add certifi roots to the system default trust configuration, fixing certificate verification failures in some packaged environments.
-- **Live log folder** — the save dialog opens in the last successfully used directory for the current profile and suggests a new timestamped filename.
 
 For earlier versions, see [GitHub Releases](https://github.com/heropml/SerialTool/releases).
 
@@ -263,7 +260,11 @@ A dropdown next to the title in the top-left toggles between **简体中文 / En
 
 ### Themes
 
-A second dropdown in the top-left (right next to the language picker) switches the overall color scheme. **10 themes** are available, each with a distinctive look that affects the whole window — sidebar cards, buttons, data area, status bar, even the close-confirm dialog:
+Use the menu next to the language picker to choose Moonlight, Aurora, Pine Mist or Sunset. Each follows the system by default. Select Light or Dark to keep a fixed appearance.
+
+Moonlight uses a silver glow and Aurora blends blue and violet. Pine Mist and Sunset add misty hills and a warm horizon. Your choices persist across restarts and stay local when you open a project.
+
+Choose Classic to open the ten existing color schemes with thumbnail previews. Original preserves each palette. Choose System to follow the desktop appearance.
 
 | Theme | Mode | Vibe |
 |-------|------|------|
@@ -278,7 +279,7 @@ A second dropdown in the top-left (right next to the language picker) switches t
 | Campbell | dark | Pitch black (Windows Terminal default) |
 | Ubuntu | dark | Aubergine purple |
 
-Theme switching affects newly received data immediately, and existing Data-area text is recolored by role (timestamp / RX / TX) to match the new theme, so switching between light and dark never leaves text invisible. The selected theme is remembered across restarts.
+Switching themes recolors timestamps, RX and TX while preserving explicit ANSI colors. Plot colors adapt without clearing existing samples.
 
 ### Hover Tooltips
 
@@ -361,7 +362,7 @@ Bottom-left:
 Bottom-right:
 
 - **📝 log path** — the current log file (elided in the middle, full path on hover); blank when not logging
-- current **version** (`v1.9.1`) — turns into a clickable “● Update vX” badge when a newer version is available
+- current **version** (`v2.0.0`) — turns into a clickable “● Update vX” badge when a newer version is available
 
 ---
 
@@ -398,16 +399,16 @@ A: Writes are append-only — even hundreds of MB stay smooth. **Max Lines** onl
 
 ## Install (Windows / macOS / Linux)
 
-Download the v1.9.1 installers from [GitHub Releases](https://github.com/heropml/SerialTool/releases/tag/comm-v1.9.1) or check available mirrored assets on [Gitee](https://gitee.com/heropml/SerialTool/releases/tag/comm-v1.9.1).
+Download the v2.0.0 installers from [GitHub Releases](https://github.com/heropml/SerialTool/releases/tag/comm-v2.0.0) or check available mirrored assets on [Gitee](https://gitee.com/heropml/SerialTool/releases/tag/comm-v2.0.0).
 
 ### Windows
 
 - Windows 10 / 11 (64-bit)
-- Recommended: `CommTool_Setup_v1.9.1.exe` — wizard install, optional desktop shortcut; per-user install does not need admin
+- Recommended: `CommTool_Setup_v2.0.0.exe` — wizard install, optional desktop shortcut; per-user install does not need admin
 
 ### macOS
 
-- **Apple Silicon** (arm64) only: download `CommTool_v1.9.1.dmg` from `comm-v1.9.1`
+- **Apple Silicon** (arm64) only: download `CommTool_v2.0.0.dmg` from `comm-v2.0.0`
 - Open the DMG and drag CommTool into **Applications**
 - If macOS says the app is damaged (not notarized), run once:
 
@@ -418,7 +419,7 @@ xattr -dr com.apple.quarantine /Applications/CommTool.app
 ### Linux
 
 - **x86_64**, glibc ≥ 2.27 (Ubuntu 18.04+ / most Kylin desktops). xcb / X11 libs are bundled; you usually do not need extra `apt` packages
-- File: `CommTool_Setup_v1.9.1_linux_x86_64.run`
+- File: `CommTool_Setup_v2.0.0_linux_x86_64.run`
 
 ```bash
 chmod +x CommTool_Setup_v<version>_linux_x86_64.run

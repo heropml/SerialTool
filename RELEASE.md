@@ -12,7 +12,7 @@ GitHub 和 Gitee 两个仓库（`heropml/SerialTool`，`CommTool` 分支），�
 ## 零、上传规则速查（新会话先读这一节）
 
 **原则：GitHub 和 Gitee 两站保持一致**——同一分支内容、同一 tag、同一 Release 标题/正文、同一套附件
-（唯一例外：Gitee 单个附件上限 **100MB**，超限的包只放 GitHub，Gitee 正文自动提示去 GitHub 下载）。
+（历史附件受下述配额规则约束。Gitee 单个附件上限 **100MB**，超限的包只放 GitHub，Gitee 正文自动提示去 GitHub 下载）。
 **自 v1.8.4 起不再发布免安装单文件版（`CommTool_v<版本>.exe`；v1.8.3 是最后一个带单文件版的版本，只在 GitHub）**，每个版本只发三个安装包：
 
 | 平台 | 文件 | GitHub Release | Gitee Release | 谁来传 |
@@ -23,8 +23,8 @@ GitHub 和 Gitee 两个仓库（`heropml/SerialTool`，`CommTool` 分支），�
 
 - 历史上 Gitee 很多版本缺 dmg，是**当时漏传**，不是规则；以本表为准。
 - Linux `.run` 符合 Gitee 的 100 MB 单文件限制时，脚本会尝试同步上传。
-- **两站只保留本仓库最近 20 个正式发布版本**。CommTool、SerialTool 和 NetworkTool 按正式发布时间合计。发版时先归档并校验超期版本的两站发布说明、全部安装附件和标签，再同步删除对应 Release、附件及远端版本标签。
-- **Gitee 附件配额 1GB**。清理超期版本后若空间仍不足，核对现有附件和待上传文件的实际大小，由用户决定是否清理最近 20 版中的版本。完整流程见 [AGENTS.md](AGENTS.md)。
+- **两站同步保留本仓库最近 10 个正式版本**，含本次新版。CommTool、SerialTool 和 NetworkTool 按正式发布时间合计，同一标签只计一次。超出范围时从最早的版本开始，先归档并校验两站发布说明、全部安装附件和可恢复的标签，再同步删除对应 Release、附件及远端版本标签。
+- **Gitee 附件配额 1GB**。若仍不足，核对实际缺口，从最早仍有安装附件的旧版本开始，逐个归档、校验并仅移除 Gitee 的旧安装附件，空间够用即停。保留最近 10 版在两站的发布记录、标签和 GitHub 完整下载。归档不完整或校验失败时停止删除。完整流程见 [AGENTS.md](AGENTS.md)。
 - `latest.json`：`url` 指 **Gitee** 的 Setup.exe；`url_mac` / `url_linux` **只填 GitHub 直链**（历史惯例，不改）。
 - 顺序：**先 Windows**（建两站 Release + 传 Setup.exe + 写 `latest.json`）→ 再 macOS / Linux 往**同一个** `comm-v<版本>` 追加。
   各脚本只替换**同名**附件，互不删除；追加后会用 `docs/RELEASE_NOTES.md` 同步两站正文。
@@ -230,7 +230,7 @@ curl -sL -o /dev/null -w "%{http_code} %{size_download}\n" \
 - [ ] `src/version.py` 改版本号
 - [ ] `latest.json` 改 version / url（url 指 Gitee）/ notes
 - [ ] 同步 `docs/RELEASE_NOTES.md`、README 和三语使用说明，检查三份使用说明各保留最近 5 个版本的目录和更新正文
-- [ ] 按正式发布时间核对两站最近 20 个仓库正式版本，先归档校验，再整版清理超出范围的 Release、安装附件和远端版本标签
+- [ ] 按正式发布时间核对两站最近 10 个仓库正式版本，先归档校验，再整版清理超出范围的 Release、安装附件和远端版本标签。记录 Gitee 因配额移除的旧附件
 - [ ] 打包：`build.bat` → ISCC（`MSYS_NO_PATHCONV=1`，`/DMyAppVersion=`）（v1.8.4 起不再打 onefile）
 - [ ] `git push github CommTool`
 - [ ] `git push gitee CommTool` ← **易漏**（走 SSH，见 6.0a）
@@ -288,4 +288,4 @@ diff <(curl -sL https://gitee.com/heropml/SerialTool/raw/CommTool/latest.json) \
      <(curl -sL https://raw.githubusercontent.com/heropml/SerialTool/CommTool/latest.json) && echo same
 ```
 
-本仓库只保留最近 20 个正式发布版本。核对两站的标签时以最终指向的提交为准，附注标签和轻量标签的对象 SHA 可以不同。
+本仓库只保留最近 10 个正式发布版本。核对两站的标签时以最终指向的提交为准，附注标签和轻量标签的对象 SHA 可以不同。
