@@ -1,0 +1,4 @@
+/*
+ * icon.rc - Windows 程序资源，沿用 CommTool 图标。
+ */
+1 ICON "../../assets/icon.ico"

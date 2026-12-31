@@ -1,0 +1,241 @@
+{
+  "dual_virtual": {
+    "after_close_B": {
+      "id": "A",
+      "rx_bytes": 15,
+      "rx_last": "616c697665",
+      "send_text": "alive",
+      "tx_bytes": 8
+    },
+    "sessions": {
+      "A": {
+        "draft": "AAA",
+        "rx": [
+          "414141",
+          "4f4e4c592d5331"
+        ],
+        "rx_bytes": 10,
+        "text": "AAA\nAAAONLY-S1",
+        "tx": [
+          "414141"
+        ],
+        "tx_bytes": 3,
+        "tx_hex": false
+      },
+      "B": {
+        "draft": "42 /* comment */ 42:42",
+        "rx": [
+          "424242"
+        ],
+        "rx_bytes": 3,
+        "text": "BBB\nBBB",
+        "tx": [
+          "424242"
+        ],
+        "tx_bytes": 3,
+        "tx_hex": true
+      }
+    },
+    "steps": [
+      {
+        "id": "A",
+        "loopback": true,
+        "op": "open"
+      },
+      {
+        "id": "A",
+        "op": "send_text",
+        "value": "AAA"
+      },
+      {
+        "id": "B",
+        "loopback": true,
+        "op": "open"
+      },
+      {
+        "id": "B",
+        "op": "send_hex",
+        "value": "42 /* comment */ 42:42"
+      },
+      {
+        "hex": "4f4e4c592d5331",
+        "id": "A",
+        "op": "inject"
+      }
+    ]
+  },
+  "serial_timing": [
+    {
+      "gap_groups": 1,
+      "inputs": [
+        [
+          0,
+          "41"
+        ],
+        [
+          19999,
+          "42"
+        ]
+      ],
+      "reply_frames": [
+        "4142"
+      ],
+      "rx_bytes": 2,
+      "rx_packets": 2,
+      "text": "AB",
+      "threshold_us": 20000
+    },
+    {
+      "gap_groups": 2,
+      "inputs": [
+        [
+          0,
+          "41"
+        ],
+        [
+          20000,
+          "42"
+        ]
+      ],
+      "reply_frames": [
+        "41",
+        "42"
+      ],
+      "rx_bytes": 2,
+      "rx_packets": 2,
+      "text": "A\nB",
+      "threshold_us": 20000
+    },
+    {
+      "gap_groups": 2,
+      "inputs": [
+        [
+          0,
+          "41"
+        ],
+        [
+          20001,
+          "42"
+        ]
+      ],
+      "reply_frames": [
+        "41",
+        "42"
+      ],
+      "rx_bytes": 2,
+      "rx_packets": 2,
+      "text": "A\nB",
+      "threshold_us": 20000
+    }
+  ],
+  "tcp_clients": [
+    {
+      "hex": "707269766174652d41",
+      "id": "A",
+      "op": "echo",
+      "received": {
+        "A": "707269766174652d41",
+        "B": ""
+      }
+    },
+    {
+      "hex": "707269766174652d42",
+      "id": "B",
+      "op": "echo",
+      "received": {
+        "A": "707269766174652d41",
+        "B": "707269766174652d42"
+      }
+    },
+    {
+      "hex": "616c6c",
+      "id": "server",
+      "op": "broadcast",
+      "received": {
+        "A": "707269766174652d41616c6c",
+        "B": "707269766174652d42616c6c"
+      }
+    },
+    {
+      "id": "B",
+      "op": "close"
+    },
+    {
+      "hex": "61667465722d42",
+      "id": "A",
+      "op": "echo",
+      "received": {
+        "A": "707269766174652d41616c6c61667465722d42",
+        "B": "707269766174652d42616c6c"
+      }
+    }
+  ],
+  "terminal_edit": {
+    "ending": "CRLF",
+    "local_echo": true,
+    "steps": [
+      {
+        "cursor": 4,
+        "input": "helx",
+        "op": "type",
+        "text": "helx",
+        "tx": [
+          "68",
+          "65",
+          "6c",
+          "78"
+        ],
+        "value": "helx"
+      },
+      {
+        "cursor": 3,
+        "input": "hel",
+        "op": "key",
+        "text": "hel",
+        "tx": [
+          "7f"
+        ],
+        "value": "Backspace"
+      },
+      {
+        "cursor": 4,
+        "input": "help",
+        "op": "type",
+        "text": "help",
+        "tx": [
+          "70"
+        ],
+        "value": "p"
+      },
+      {
+        "cursor": 4,
+        "input": "help",
+        "op": "preedit",
+        "text": "help",
+        "tx": [],
+        "value": "ceshi"
+      },
+      {
+        "cursor": 6,
+        "input": "help测试",
+        "op": "commit",
+        "text": "help测试",
+        "tx": [
+          "e6b58be8af95"
+        ],
+        "value": "测试"
+      },
+      {
+        "cursor": 0,
+        "input": "",
+        "op": "key",
+        "text": "help测试\n",
+        "tx": [
+          "0d0a"
+        ],
+        "value": "Return"
+      }
+    ]
+  },
+  "version": "2.0.0"
+}

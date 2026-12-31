@@ -1,3 +1,20 @@
+# CommTool v3.0.0 发版指南
+
+## 零、上传规则速查
+
+独立验证分支 `preflight/qt6-*` 只用来编译、测试与保留三天安装包。验证期间禁止发布、推标签或覆盖根目录的 `latest.json`。下方 v2 历史脚本不适用于 Qt 6。
+
+1. 版本来自 `native/resources/catalog.json`。核对三语使用说明的目录和正文均仅含最近五版。修改 `docs/RELEASE_NOTES.md`，首段用于更新摘要。按 [打包说明](native/packaging/README.md) 运行全部测试和隔离演练，在同一干净提交上取得三个包和对应报告。
+2. 将三份解压后的验证产物置于不同子目录，运行 `python -B scripts/release.py --input build/artifacts --out build/review`。只在新目录生成三个包、双站附件计划、共用正文和候选清单。核对 SHA-256、平台、版本、来源提交、签名与实机升级回退结果。Windows 下载地址使用 Gitee，macOS 和 Linux 使用 GitHub。
+3. 仅在正式获批后，将经过测试的同一提交作为两站 `CommTool` 分支及 `comm-v3.0.0` 标签的目标。若整合改变提交，重新打包验证。推送前先 fetch 两站，确认没有远端独有变更。Windows 主控仓库的远端名为 github 和 gitee。使用已登录的 gh 以及环境变量 GITEE_TOKEN 或本地忽略的令牌文件。禁止把凭据写入命令行、清单、日志或仓库。
+4. 正式操作仅在干净的 CommTool 分支执行，在第 2 步命令中换用全新输出目录，并显式追加 `--publish comm-v3.0.0`。脚本核实两站分支和标签，依次在 GitHub 和 Gitee 上传，回读并核对内容。Windows Setup 和 Apple Silicon DMG 两站必传。Linux x86_64 run 超过 100 MiB 时只传 GitHub，并在共同正文给出下载链接。若中断，核实已传附件后用新目录重试。脚本不会覆盖已有附件。
+5. 核对双站标题、正文、附件、大小和摘要后，最后单独将审定的清单同步至两站稳定分支。验证旧客户端检查更新、取消和下载安装。遇到异常先撤回清单。发布工具不会自动改动线上清单。
+6. 两站合计按不同标签保留最近十个正式版本，CommTool、SerialTool、NetworkTool 共用名额，排除草稿和预发布。清理前归档两站说明、附件、大小、SHA-256 和可恢复标签。校验失败停止。Gitee 配额不足时仅按缺口从最旧版本移除已验证归档的 Gitee 附件，保留标签、发布记录、GitHub 附件及本版全部附件。记录差异并按历史指南第九节复查，勿自动删除。
+
+---
+
+# v2 历史指南（仅供查档）
+
 # 发版指南（CommTool）
 
 CommTool 同时发布 **Windows**、**macOS** 和 **Linux x86_64** 安装包，代码 + Release **双托管**到

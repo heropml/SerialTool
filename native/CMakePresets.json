@@ -1,0 +1,10 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {"name":"desktop","displayName":"Qt 6 desktop","generator":"Ninja",
+     "binaryDir":"${sourceDir}/../build/qt6",
+     "cacheVariables":{"CMAKE_BUILD_TYPE":"Release","BUILD_TESTING":"ON"}}
+  ],
+  "buildPresets": [{"name":"desktop","configurePreset":"desktop"}],
+  "testPresets": [{"name":"desktop","configurePreset":"desktop","output":{"outputOnFailure":true}}]
+}
