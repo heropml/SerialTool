@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740"><rect width="960" height="740" fill="#f8fafc"/><g font-family="Microsoft YaHei, sans-serif" fill="#172b42" font-size="15">
+<text x="42" y="41" font-size="23" fill="#172b42" text-anchor="start">三路并发  ·  3 小时稳定性对照</text>
+<text x="42" y="69" font-size="14" fill="#172b42" text-anchor="start">每点 5 分钟  /  模拟串口 + TCP + UDP  /  Windows 11  /  Aurora 150%</text>
+<text x="646" y="42" font-size="15" fill="#af5219" text-anchor="start">━━  原版 v2.0.0</text>
+<text x="791" y="42" font-size="15" fill="#006da9" text-anchor="start">━━  修复版 Qt 6</text>
+<text x="42" y="109" font-size="17" fill="#172b42" text-anchor="start">合计接收速率（KiB/s）</text>
+<text x="68" y="273.0" font-size="13" fill="#526579" text-anchor="end">300</text>
+<path d="M80 268.0h847" stroke="#d6dee8"/>
+<text x="68" y="226.0" font-size="13" fill="#526579" text-anchor="end">400</text>
+<path d="M80 221.0h847" stroke="#d6dee8"/>
+<text x="68" y="179.0" font-size="13" fill="#526579" text-anchor="end">500</text>
+<path d="M80 174.0h847" stroke="#d6dee8"/>
+<text x="68" y="132.0" font-size="13" fill="#526579" text-anchor="end">600</text>
+<path d="M80 127.0h847" stroke="#d6dee8"/>
+<text x="92.0" y="288" font-size="12" fill="#526579" text-anchor="middle">5 min</text>
+<text x="209.5" y="288" font-size="12" fill="#526579" text-anchor="middle">30 min</text>
+<text x="350.5" y="288" font-size="12" fill="#526579" text-anchor="middle">60 min</text>
+<text x="491.5" y="288" font-size="12" fill="#526579" text-anchor="middle">90 min</text>
+<text x="632.5" y="288" font-size="12" fill="#526579" text-anchor="middle">120 min</text>
+<text x="773.5" y="288" font-size="12" fill="#526579" text-anchor="middle">150 min</text>
+<text x="914.5" y="288" font-size="12" fill="#526579" text-anchor="middle">180 min</text>
+<polyline points="92.0,251.92 115.5,245.80 139.0,246.25 162.5,260.80 186.0,256.09 209.5,251.57 233.0,246.69 256.5,244.20 280.0,245.27 303.5,245.52 327.0,242.05 350.5,241.66 374.0,241.94 397.5,243.30 421.0,239.39 444.5,238.78 468.0,249.28 491.5,250.60 515.0,249.68 538.5,248.67 562.0,248.75 585.5,256.54 609.0,252.32 632.5,244.45 656.0,249.88 679.5,242.84 703.0,250.78 726.5,247.01 750.0,244.52 773.5,246.09 797.0,245.20 820.5,245.00 844.0,250.26 867.5,256.10 891.0,256.32 914.5,248.50" stroke="#af5219" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<polyline points="92.0,142.30 115.5,139.98 139.0,136.11 162.5,136.24 186.0,135.65 209.5,135.99 233.0,136.00 256.5,138.97 280.0,138.30 303.5,142.65 327.0,138.05 350.5,137.42 374.0,139.99 397.5,138.89 421.0,139.19 444.5,141.84 468.0,138.83 491.5,140.95 515.0,138.92 538.5,137.70 562.0,136.36 585.5,136.08 609.0,136.79 632.5,136.38 656.0,136.38 679.5,136.85 703.0,137.08 726.5,139.61 750.0,143.23 773.5,138.85 797.0,140.38 820.5,140.38 844.0,137.52 867.5,138.90 891.0,138.97 914.5,141.05" stroke="#006da9" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<text x="42" y="316" font-size="17" fill="#172b42" text-anchor="start">进程树私有内存中位数（MiB）</text>
+<text x="68" y="480.0" font-size="13" fill="#526579" text-anchor="end">85</text>
+<path d="M80 475.0h847" stroke="#d6dee8"/>
+<text x="68" y="451.8" font-size="13" fill="#526579" text-anchor="end">90</text>
+<path d="M80 446.8h847" stroke="#d6dee8"/>
+<text x="68" y="423.6" font-size="13" fill="#526579" text-anchor="end">95</text>
+<path d="M80 418.6h847" stroke="#d6dee8"/>
+<text x="68" y="395.4" font-size="13" fill="#526579" text-anchor="end">100</text>
+<path d="M80 390.4h847" stroke="#d6dee8"/>
+<text x="68" y="367.2" font-size="13" fill="#526579" text-anchor="end">105</text>
+<path d="M80 362.2h847" stroke="#d6dee8"/>
+<text x="68" y="339.0" font-size="13" fill="#526579" text-anchor="end">110</text>
+<path d="M80 334.0h847" stroke="#d6dee8"/>
+<text x="92.0" y="495" font-size="12" fill="#526579" text-anchor="middle">5 min</text>
+<text x="209.5" y="495" font-size="12" fill="#526579" text-anchor="middle">30 min</text>
+<text x="350.5" y="495" font-size="12" fill="#526579" text-anchor="middle">60 min</text>
+<text x="491.5" y="495" font-size="12" fill="#526579" text-anchor="middle">90 min</text>
+<text x="632.5" y="495" font-size="12" fill="#526579" text-anchor="middle">120 min</text>
+<text x="773.5" y="495" font-size="12" fill="#526579" text-anchor="middle">150 min</text>
+<text x="914.5" y="495" font-size="12" fill="#526579" text-anchor="middle">180 min</text>
+<polyline points="92.0,448.94 115.5,409.01 139.0,399.09 162.5,400.10 186.0,396.27 209.5,398.52 233.0,396.10 256.5,395.93 280.0,395.42 303.5,394.74 327.0,391.92 350.5,389.61 374.0,389.33 397.5,390.96 421.0,387.19 444.5,386.06 468.0,385.44 491.5,380.76 515.0,379.85 538.5,377.20 562.0,376.24 585.5,375.06 609.0,374.21 632.5,371.28 656.0,373.14 679.5,370.38 703.0,366.54 726.5,365.30 750.0,364.96 773.5,364.51 797.0,364.91 820.5,363.38 844.0,361.81 867.5,360.51 891.0,356.95 914.5,355.77" stroke="#af5219" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<polyline points="92.0,443.87 115.5,432.93 139.0,426.72 162.5,427.79 186.0,427.00 209.5,425.31 233.0,422.55 256.5,417.47 280.0,418.15 303.5,415.61 327.0,418.15 350.5,420.69 374.0,408.50 397.5,410.70 421.0,406.02 444.5,400.66 468.0,400.72 491.5,398.18 515.0,391.25 538.5,397.45 562.0,394.69 585.5,397.34 609.0,394.07 632.5,388.60 656.0,391.02 679.5,384.65 703.0,388.88 726.5,389.05 750.0,387.92 773.5,387.64 797.0,379.80 820.5,383.91 844.0,388.09 867.5,381.26 891.0,382.79 914.5,381.43" stroke="#006da9" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<text x="42" y="523" font-size="17" fill="#172b42" text-anchor="start">超过 100 ms 的界面心跳间隔（次）</text>
+<text x="68" y="687.0" font-size="13" fill="#526579" text-anchor="end">0</text>
+<path d="M80 682.0h847" stroke="#d6dee8"/>
+<text x="68" y="658.8" font-size="13" fill="#526579" text-anchor="end">1</text>
+<path d="M80 653.8h847" stroke="#d6dee8"/>
+<text x="68" y="630.6" font-size="13" fill="#526579" text-anchor="end">2</text>
+<path d="M80 625.6h847" stroke="#d6dee8"/>
+<text x="68" y="602.4" font-size="13" fill="#526579" text-anchor="end">3</text>
+<path d="M80 597.4h847" stroke="#d6dee8"/>
+<text x="68" y="574.2" font-size="13" fill="#526579" text-anchor="end">4</text>
+<path d="M80 569.2h847" stroke="#d6dee8"/>
+<text x="68" y="546.0" font-size="13" fill="#526579" text-anchor="end">5</text>
+<path d="M80 541.0h847" stroke="#d6dee8"/>
+<text x="92.0" y="702" font-size="12" fill="#526579" text-anchor="middle">5 min</text>
+<text x="209.5" y="702" font-size="12" fill="#526579" text-anchor="middle">30 min</text>
+<text x="350.5" y="702" font-size="12" fill="#526579" text-anchor="middle">60 min</text>
+<text x="491.5" y="702" font-size="12" fill="#526579" text-anchor="middle">90 min</text>
+<text x="632.5" y="702" font-size="12" fill="#526579" text-anchor="middle">120 min</text>
+<text x="773.5" y="702" font-size="12" fill="#526579" text-anchor="middle">150 min</text>
+<text x="914.5" y="702" font-size="12" fill="#526579" text-anchor="middle">180 min</text>
+<rect x="84.0" y="653.8" width="7" height="28.200000000000045" fill="#af5219"/>
+<rect x="107.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="131.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="154.5" y="653.8" width="7" height="28.200000000000045" fill="#af5219"/>
+<rect x="178.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="201.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="225.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="248.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="272.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="295.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="319.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="342.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="366.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="389.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="413.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="436.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="460.0" y="653.8" width="7" height="28.200000000000045" fill="#af5219"/>
+<rect x="483.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="507.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="530.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="554.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="577.5" y="653.8" width="7" height="28.200000000000045" fill="#af5219"/>
+<rect x="601.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="624.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="648.0" y="653.8" width="7" height="28.200000000000045" fill="#af5219"/>
+<rect x="671.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="695.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="718.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="742.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="765.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="789.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="812.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="836.0" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="859.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="883.0" y="653.8" width="7" height="28.200000000000045" fill="#af5219"/>
+<rect x="906.5" y="682.0" width="7" height="0.0" fill="#af5219"/>
+<rect x="92.0" y="597.4" width="7" height="84.60000000000002" fill="#006da9"/>
+<rect x="115.5" y="625.6" width="7" height="56.39999999999998" fill="#006da9"/>
+<rect x="139.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="162.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="186.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="209.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="233.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="256.5" y="597.4" width="7" height="84.60000000000002" fill="#006da9"/>
+<rect x="280.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="303.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="327.0" y="625.6" width="7" height="56.39999999999998" fill="#006da9"/>
+<rect x="350.5" y="625.6" width="7" height="56.39999999999998" fill="#006da9"/>
+<rect x="374.0" y="541.0" width="7" height="141.0" fill="#006da9"/>
+<rect x="397.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="421.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="444.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="468.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="491.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="515.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="538.5" y="597.4" width="7" height="84.60000000000002" fill="#006da9"/>
+<rect x="562.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="585.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="609.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="632.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="656.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="679.5" y="653.8" width="7" height="28.200000000000045" fill="#006da9"/>
+<rect x="703.0" y="653.8" width="7" height="28.200000000000045" fill="#006da9"/>
+<rect x="726.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="750.0" y="625.6" width="7" height="56.39999999999998" fill="#006da9"/>
+<rect x="773.5" y="625.6" width="7" height="56.39999999999998" fill="#006da9"/>
+<rect x="797.0" y="625.6" width="7" height="56.39999999999998" fill="#006da9"/>
+<rect x="820.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="844.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="867.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="891.0" y="682.0" width="7" height="0.0" fill="#006da9"/>
+<rect x="914.5" y="682.0" width="7" height="0.0" fill="#006da9"/>
+</g></svg>

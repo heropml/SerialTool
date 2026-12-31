@@ -4,7 +4,7 @@ __pycache__/
 *.pyo
 *.pyd
 
-# PyInstaller 打包产物 — 不入库（体积大、每次打包都变）；安装包改由 GitHub Release 分发
+# Qt 6 构建和本机验证输出
 build/
 build_onefile/
 build_macos/
@@ -14,9 +14,7 @@ dist_onefile/
 dist_verify*/
 build_verify*/
 installer/
-# .spec 文件每次 PyInstaller 自动重新生成（build.bat / build_onefile.bat / release.ps1
-# 用 CLI 参数构造，含 --collect-all bleak）。不要直接 pyinstaller CommTool.spec：
-# 本地遗留 spec 没有 bleak 收集，打出的包 BLE 不可用。
+# 旧版本机打包残留
 *.spec
 
 # 运行时用户配置（每台机器不同）
@@ -30,7 +28,7 @@ src/config/
 scripts/.gitee_token
 .gitee_token
 
-# pycdc Python 反编译器（恢复 main.py 时临时用过，SerialTool 编译/运行不需要）
+# 本地工具
 tools/
 
 # 临时/恢复残留
@@ -45,7 +43,9 @@ recovered_pycdc.py
 # 编辑器 / IDE
 .vscode/
 .idea/
-.claude/settings.local.json
+.claude/
+.cursor/
+.emv2/
 *.swp
 *.swo
 
@@ -72,4 +72,3 @@ pytest-results.xml
 
 # local pytest cache
 .pytest_cache/
-
