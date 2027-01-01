@@ -2,7 +2,7 @@ name: CommTool Qt 6
 
 "on":
   push:
-    branches: [CommTool-Qt6]
+    branches: [CommTool-Qt6, 'preflight/qt6-*']
   pull_request:
     branches: [CommTool-Qt6]
   workflow_dispatch:
@@ -57,8 +57,11 @@ jobs:
 
       - name: Install and verify Qt 6 helper dependencies
         run: |
-          python -m pip install -r constraints-runtime.txt Pillow
+          python -m pip install -r constraints-runtime.txt Pillow uv==0.12.17
           python -I -c "import sys, serial, openpyxl, PIL; print(sys.executable, sys.version)"
+
+      - name: Exercise offline release staging
+        run: python -B scripts/test_release.py
 
       - name: Configure
         run: >-
@@ -71,6 +74,7 @@ jobs:
       - name: Run session, worker, transport and UI tests
         id: tests
         env:
+          COMMTOOL_TEST_XLSX: "1"
           COMMTOOL_CAPTURE_DIR: ${{ github.workspace }}/build/qt6/captures
         run: |
           cmake -E make_directory build/qt6/captures
@@ -105,6 +109,20 @@ jobs:
 
       - name: Verify local package against its internal manifest
         run: python -B native/packaging/candidate.py --verify build/qt6-internal/candidate.json
+
+      - name: Save short-lived validation installers
+        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/preflight/qt6-')
+        uses: actions/upload-artifact@v4
+        with:
+          name: commtool-preflight-${{ matrix.os }}
+          path: |
+            build/qt6-internal/CommTool*.exe
+            build/qt6-internal/CommTool*.run
+            build/qt6-internal/CommTool*.dmg
+            build/qt6-internal/candidate.json
+            build/qt6-internal/rehearsal.json
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Save internal verification reports
         uses: actions/upload-artifact@v4

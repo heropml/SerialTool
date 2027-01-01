@@ -131,7 +131,7 @@ bool offline()
         || qEnvironmentVariableIsSet("COMMTOOL_CAPTURE_DIR")
         || qEnvironmentVariableIsSet("COMMTOOL_NO_UPDATE")
         || qEnvironmentVariable("QT_QPA_PLATFORM").startsWith("offscreen")
-        || QCoreApplication::applicationName() != "CommToolQt6";
+        || QCoreApplication::applicationName() != "CommTool";
 }
 
 Updater::Updater(QObject *parent, QNetworkAccessManager *substitute)
@@ -190,6 +190,7 @@ void Updater::discard()
         output_.commit();
     }
     data_.clear();
+    trailer_.clear();
     hash_.reset();
     received_ = 0;
 }
@@ -198,6 +199,7 @@ void Updater::cancel()
 {
     discard();
     sources_.clear();
+    fallback_ = {};
     path_.clear();
 }
 
@@ -216,6 +218,11 @@ void Updater::next(const QString &error)
         return;
     }
     if (sources_.isEmpty()) {
+        if (path_.isEmpty() && !fallback_.version.isEmpty()) {
+            const auto info = fallback_;
+            fallback_ = {};
+            return emit checked(info, {});
+        }
         if (path_.isEmpty())
             emit checked({}, error);
         else
@@ -232,7 +239,7 @@ void Updater::next(const QString &error)
     QNetworkRequest request(sources_.takeFirst());
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setMaximumRedirectsAllowed(8);
-    request.setRawHeader("User-Agent", "Mozilla/5.0 CommToolQt6");
+    request.setRawHeader("User-Agent", "Mozilla/5.0 CommTool");
     request.setRawHeader("Accept-Encoding", "identity");
     if (path_.isEmpty())
         request.setRawHeader("Accept", "application/json, text/plain, */*");
@@ -274,6 +281,8 @@ QString Updater::consume()
                 return output_.errorString();
             if (data_.size() < 2)
                 data_.append(block.left(2 - data_.size()));
+            if (release_.platform == Platform::Mac)
+                trailer_ = (trailer_ + block.right(512)).right(512);
             hash_.addData(block);
             received_ += block.size();
             timeout_.start(30000);
@@ -302,14 +311,22 @@ void Updater::complete()
         const auto info = manifest(QJsonDocument::fromJson(data_).object(), local_, platform());
         if (info.version.isEmpty())
             return next("updater_no_source");
+        const bool complete = info.newer && info.size > 0 && !info.digest.isEmpty() && !info.urls.isEmpty();
+        if (!complete && !sources_.isEmpty()) {
+            fallback_ = info;
+            return next("updater_no_source");
+        }
+        const auto selected = !complete && fallback_.newer
+            && *parse(fallback_.version) >= *parse(info.version) ? fallback_ : info;
         cancel();
-        return emit checked(info, {});
+        return emit checked(selected, {});
     }
     if (received_ != release_.size)
         return next("updater_bad_size");
     if (hash_.result().toHex() != release_.digest)
         return next("updater_bad_hash");
     if ((release_.platform == Platform::Windows && data_ != "MZ")
+        || (release_.platform == Platform::Mac && (trailer_.size() != 512 || !trailer_.startsWith("koly")))
         || (release_.platform == Platform::Linux && data_ != "#!"))
         return next("updater_bad_installer");
     if (!output_.commit())

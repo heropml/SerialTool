@@ -85,6 +85,7 @@ qt_add_resources(ct_ui "structured_excel" PREFIX "/" BASE "${CMAKE_CURRENT_SOURC
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/record/structured_excel.py")
 
 qt_add_executable(CommToolQt6 WIN32 MACOSX_BUNDLE app/main.cpp)
+set_target_properties(CommToolQt6 PROPERTIES OUTPUT_NAME CommTool)
 target_link_libraries(CommToolQt6 PRIVATE ct_ui)
 if(WIN32)
     target_sources(CommToolQt6 PRIVATE app/icon.rc)

@@ -72,7 +72,7 @@ public:
     ~Updater() override;
 
     /**
-     * check() - 依次尝试 Gitee 和 GitHub 清单，覆盖之前的请求
+     * check() - 优先使用完整新版，首站滞后或字段缺失时核对备站清单
      * @version: 当前程序版本
      */
     void check(const QString &version);
@@ -122,9 +122,9 @@ private:
     QNetworkReply *reply_ = nullptr;
     QTimer timeout_;
     QString local_, path_;
-    Release release_;
+    Release release_, fallback_;
     QList<QUrl> sources_;
-    QByteArray data_;
+    QByteArray data_, trailer_;
     QCryptographicHash hash_{QCryptographicHash::Sha256};
     QSaveFile output_;
     qint64 received_ = 0;

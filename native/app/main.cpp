@@ -1,7 +1,7 @@
 /*
- * main.cpp - 启动独立 CommToolQt6 进程并管理窗口配置、生命周期日志。
+ * main.cpp - 启动 CommTool 进程并管理窗口配置、生命周期日志。
  *
- * 默认只访问预览版数据目录。模拟模式可选用程序旁的独立目录。
+ * 正常启动首次复制旧配置，模拟模式不读取旧配置。模拟模式可选用程序旁的独立目录。
  * 指定旧配置时只复制一次，不回写来源。
  */
 #include "app/profile.h"
@@ -68,10 +68,14 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     Diagnostics::installCounters();
     app.setApplicationName("CommToolQt6");
+    const auto preview = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    app.setApplicationName("CommTool");
 #ifdef Q_OS_WIN
     const auto runtime = app.applicationDirPath() + "/runtime/python.exe";
+#elif defined(Q_OS_MACOS)
+    const auto runtime = app.applicationDirPath() + "/../Resources/runtime/bin/python3";
 #else
-    const auto runtime = app.applicationDirPath() + "/runtime/bin/python3";
+    const auto runtime = app.applicationDirPath() + "/../runtime/bin/python3";
 #endif
     /* PowerShell 可传入显式空值，按未指定解释器处理。 */
     if (qEnvironmentVariableIsEmpty("COMMTOOL_PYTHON"))
@@ -92,7 +96,7 @@ int main(int argc, char **argv)
     args.addHelpOption();
     args.addVersionOption();
     args.addOption({"profile", "Preferred profile (1-8)", "number"});
-    args.addOption({"copy-profile", "Copy a v2 INI to an unused preview slot", "ini"});
+    args.addOption({"copy-profile", "Copy a v2 INI to an unused profile slot", "ini"});
     args.addOption({"smoke", "Run a hidden Virtual and loop:// self-test (requires --simulate-serial)"});
     args.addOption({"simulate-serial", "Use an isolated profile and pySerial loop:// only"});
     args.addOption({"local-simulation", "Store simulated profiles beside the executable (requires --simulate-serial)"});
@@ -119,7 +123,40 @@ int main(int argc, char **argv)
             return 4;
         home = isolated->path();
     }
-    const auto directory = home + "/config";
+    QString directory = home + "/config";
+    if (!args.isSet("simulate-serial")) {
+        const auto roaming = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        const auto legacy = QDir::homePath() + "/CommTool";
+        QStringList sources;
+#ifdef Q_OS_MACOS
+        directory = roaming + "/config-v3";
+#else
+        auto base = app.applicationDirPath();
+#ifdef Q_OS_LINUX
+        if (QFileInfo::exists(base + "/../.commtool-managed"))
+            base = QDir::cleanPath(base + "/..");
+#endif
+        sources << base + "/config" << base;
+        const auto portable = base + "/config-v3";
+        const auto installed = roaming + "/config-v3";
+        const bool usePortable = QFileInfo(portable).isDir() ||
+            (!QFileInfo(installed).exists() && QFileInfo(base).isWritable()
+             && (QFileInfo(base + "/config").isDir() || QFileInfo::exists(base + "/settings.ini")));
+        directory = usePortable ? portable : installed;
+#endif
+        sources << roaming + "/config" << roaming << legacy + "/config" << legacy
+                << preview + "/config";
+        sources.removeDuplicates();
+        const auto result = migrateProfiles(directory, sources, [](QVariantMap &values) {
+            setUiLanguage(values.value("language", "zh").toString());
+            return Automation::confirmImport(nullptr, values);
+        });
+        if (!result.isEmpty()) {
+            if (result != "cancel")
+                startupWarning(directory, result);
+            return 3;
+        }
+    }
     auto profile = acquireProfile(directory, args.value("profile").toInt());
     if (!profile.slot) {
         const QFileInfo folder(directory);

@@ -2,7 +2,15 @@
 
 `CommTool-Qt6` 是 CommTool v3.0.0 的 C++17 / Qt 6 Widgets 开发分支。应用入口为 [native/app/main.cpp](native/app/main.cpp)，构建入口为 [native/CMakeLists.txt](native/CMakeLists.txt)。
 
-[候选版使用说明](docs/qt6/CANDIDATE.md) · [工程示例](examples/) · [功能兼容性复核](docs/qt6/FUNCTION_AUDIT.md) · [迁移与测试记录](docs/qt6/README.md)
+[简体中文](docs/使用说明.md) · [繁體中文](docs/使用說明.md) · [English](docs/USAGE.md) · [工程示例](examples/) · [功能兼容性复核](docs/qt6/FUNCTION_AUDIT.md) · [迁移与测试记录](docs/qt6/README.md)
+
+## v3.0.0 升级与自检 / 升級與自測 / Upgrading
+
+- **简体中文**　三个平台的安装包均内置 Qt 和 Python 辅助运行环境。升级前退出旧版并备份配置。首次正常启动会复制旧设置到独立的 `config-v3`，只允许可信的脚本和命令。
+- **繁體中文**　三個平台的安裝套件都包含 Qt 與 Python 輔助執行環境。升級前請關閉舊版並備份設定。首次正常啟動會將舊設定複製到獨立的 `config-v3`，只允許可信的指令碼與命令。
+- **English**　All three installers include Qt and a Python helper runtime. Close the old version and back up profiles before upgrading. First launch copies settings into a separate `config-v3`. Approve only trusted scripts and commands.
+
+[GitHub Releases](https://github.com/heropml/SerialTool/releases) · [Gitee](https://gitee.com/heropml/SerialTool/releases) · [打包和验证](native/packaging/README.md) · [发版流程](RELEASE.md)
 
 ## 主要功能
 
@@ -37,7 +45,7 @@ cmake --build build/qt6 --parallel
 ctest --test-dir build/qt6 --output-on-failure
 ```
 
-Windows 模拟模式使用 `build\qt6\CommToolQt6.exe --simulate-serial --local-simulation`。模拟串口为 `loop://`，BLE 和 RTT 使用模拟数据。可追加 `--smoke` 自动检查回环后退出。
+Windows 模拟模式使用 `build\qt6\CommTool.exe --simulate-serial --local-simulation`。模拟串口为 `loop://`，BLE 和 RTT 使用模拟数据。可追加 `--smoke` 自动检查回环后退出。
 
 ## 源码与资源
 

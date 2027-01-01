@@ -86,10 +86,10 @@ private slots:
         qApp->setFont(uiFont(10));
         qApp->setWindowIcon(QIcon(":/icon.ico"));
         const auto keys = catalog()["tr"]["zh"].toObject().keys();
-        QCOMPARE(keys.size(), 1595);
+        QCOMPARE(keys.size(), 1596);
         for (const auto *lang : {"zh", "zh_tw", "en"}) {
             QCOMPARE(catalog()["tr"][lang].toObject().keys(), keys);
-            for (const auto *key : {"max_windows", "startup_config_unavailable", "startup_copy_failed",
+            for (const auto *key : {"max_windows", "startup_config_unavailable", "startup_copy_failed", "startup_migration_failed",
                                     "rtt_err_attach_only", "seq_st_rx_overflow"})
                 QVERIFY(!catalog()["tr"][lang][key].toString().isEmpty());
         }
@@ -140,6 +140,56 @@ private slots:
         }
         /* 外观资源在进程内共享，恢复后续窗口首次布局用的经典样式。 */
         choose(win, "Skin", "classic");
+    }
+
+    /**
+     * migrateLegacy() - 旧配置优先级、八槽原子迁移、授权取消与删除后不复活
+     */
+    void migrateLegacy()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto portable = dir.filePath("绿色/config");
+        const auto roaming = dir.filePath("roaming/config");
+        const auto dest = dir.filePath("新版/config-v3");
+        QVERIFY(QDir().mkpath(portable));
+        QVERIFY(QDir().mkpath(roaming));
+        for (int i = 1; i <= 8; ++i) {
+            QSettings settings(profilePath(roaming, i), QSettings::IniFormat);
+            settings.setValue("slot", i);
+            settings.setValue("text", "仪表 温度");
+            settings.setValue("geometry", QByteArray::fromHex("00ff0001"));
+        }
+        QSettings first(profilePath(portable, 1), QSettings::IniFormat);
+        first.setValue("slot", 99);
+        first.sync();
+        int asked = 0;
+        const QStringList roots{portable, roaming};
+        QCOMPARE(migrateProfiles(dest, roots, [&](QVariantMap &) { return ++asked != 8; }), "cancel");
+        QVERIFY(!QFileInfo::exists(dest));
+        const auto accept = [](QVariantMap &values) { values.remove("unsafe"); return true; };
+        QVERIFY(migrateProfiles(dest, roots, accept).isEmpty());
+        for (int i = 1; i <= 8; ++i) {
+            QSettings settings(profilePath(dest, i), QSettings::IniFormat);
+            QCOMPARE(settings.value("slot").toInt(), i == 1 ? 99 : i);
+            if (i > 1) {
+                QCOMPARE(settings.value("text").toString(), "仪表 温度");
+                QCOMPARE(settings.value("geometry").toByteArray().toHex(), "00ff0001");
+            }
+        }
+        QVERIFY(QFile::remove(profilePath(dest, 7)));
+        QSettings(profilePath(dest, 1), QSettings::IniFormat).setValue("slot", 10);
+        QVERIFY(migrateProfiles(dest, roots, {}).isEmpty());
+        QVERIFY(!QFileInfo::exists(profilePath(dest, 7)));
+        QCOMPARE(first.value("slot").toInt(), 99);
+        QCOMPARE(QSettings(profilePath(dest, 1), QSettings::IniFormat).value("slot").toInt(), 10);
+        QFile broken(profilePath(portable, 2));
+        QVERIFY(broken.open(QIODevice::WriteOnly));
+        broken.write("[broken");
+        broken.close();
+        const auto other = dir.filePath("bad");
+        QCOMPARE(migrateProfiles(other, roots, accept), "startup_migration_failed");
+        QVERIFY(!QFileInfo::exists(other));
     }
 
     /**

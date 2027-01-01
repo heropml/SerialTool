@@ -1,12 +1,12 @@
-; 内部候选的独立安装标识和目录。不得指向正式版 AppId 或发布目录。
+; 沿用 v2 安装标识。只在隔离目录试装，不发布或执行在线更新。
 [Setup]
-AppId={{13991FD8-D7D0-4ABD-8A40-A88FA97D803F}
-AppName=CommTool Qt6 Candidate
+AppId={{19AE0DAF-53F0-4695-8EE2-9FE8A091B225}
+AppName=CommTool
 AppVersion={#Version}
-AppPublisher=MG_Project
-DefaultDirName={autopf}\CommToolQt6-Candidate
-DefaultGroupName=CommTool Qt6 Candidate
-UninstallDisplayIcon={app}\CommToolQt6.exe
+AppPublisher=heropml
+DefaultDirName={autopf}\CommTool
+DefaultGroupName=CommTool
+UninstallDisplayIcon={app}\CommTool.exe
 SetupIconFile={#Icon}
 OutputDir={#Dest}
 OutputBaseFilename={#Artifact}
@@ -36,6 +36,6 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\CommTool Qt6 Candidate"; Filename: "{app}\CommToolQt6.exe"
-Name: "{group}\{cm:UninstallProgram,CommTool Qt6 Candidate}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\CommTool Qt6 Candidate"; Filename: "{app}\CommToolQt6.exe"; Tasks: desktopicon
+Name: "{group}\CommTool"; Filename: "{app}\CommTool.exe"
+Name: "{group}\{cm:UninstallProgram,CommTool}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\CommTool"; Filename: "{app}\CommTool.exe"; Tasks: desktopicon

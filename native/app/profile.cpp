@@ -3,6 +3,9 @@
  */
 #include "app/profile.h"
 #include <QDir>
+#include <QFileInfo>
+#include <QSettings>
+#include <QTemporaryDir>
 
 Profile acquireProfile(const QString &directory, int preferred)
 {
@@ -38,4 +41,56 @@ Profile lockProfile(const QString &directory, int number)
     if (!lock->tryLock(0))
         return {};
     return {number, path, std::move(lock), {}};
+}
+
+QString migrateProfiles(const QString &destination, const QStringList &sources,
+                        const std::function<bool(QVariantMap &)> &approve)
+{
+    const QString failed = "startup_migration_failed";
+    if (QFileInfo(destination).isDir())
+        return {};
+    const auto parent = QFileInfo(destination).absolutePath();
+    if (!QDir().mkpath(parent))
+        return failed;
+    QLockFile lock(destination + ".migration.lock");
+    lock.setStaleLockTime(0);
+    if (!lock.tryLock(5000))
+        return failed;
+    if (QFileInfo(destination).isDir())
+        return {};
+    QTemporaryDir stage(parent + "/.migration-XXXXXX");
+    if (!stage.isValid())
+        return failed;
+    for (int i = 1; i <= 8; ++i) {
+        for (const auto &root : sources) {
+            if (root.isEmpty())
+                continue;
+            const auto path = profilePath(root, i);
+            const QFileInfo info(path);
+            if (!info.exists())
+                continue;
+            if (!info.isFile() || !info.isReadable() || info.size() > (16 << 20))
+                return failed;
+            QSettings source(path, QSettings::IniFormat);
+            QVariantMap values;
+            for (const auto &key : source.allKeys())
+                values.insert(key, source.value(key));
+            if (source.status() != QSettings::NoError || (values.isEmpty() && info.size() > 0))
+                return failed;
+            if (!approve || !approve(values))
+                return "cancel";
+            QSettings output(profilePath(stage.path(), i), QSettings::IniFormat);
+            for (auto it = values.cbegin(); it != values.cend(); ++it)
+                output.setValue(it.key(), it.value());
+            output.sync();
+            if (output.status() != QSettings::NoError)
+                return failed;
+            break;
+        }
+    }
+    /* 同卷目录一次改名，关闭、取消或坏配置均不会留下半批文件。 */
+    if (!QDir().rename(stage.path(), destination))
+        return failed;
+    stage.setAutoRemove(false);
+    return {};
 }

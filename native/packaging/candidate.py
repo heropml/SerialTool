@@ -17,14 +17,15 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+import runtime_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 SYSTEM = platform.system()
 ARCH = platform.machine().lower().replace("amd64", "x86_64")
 CHANNEL = "commtool-qt6-internal"
-APP = "CommToolQt6"
-MARKER = ".commtool-qt6-candidate"
+APP = "CommTool"
+MARKER = ".commtool-managed"
 SUFFIX = {"Windows": ".exe", "Linux": ".run", "Darwin": ".dmg"}[SYSTEM]
 SMOKE = ["--smoke", "--simulate-serial", "--local-simulation", "--profile", "8"]
 
@@ -133,6 +134,16 @@ def copy_runtime(payload):
     return {"python": sys.version.split()[0], "packages": versions}
 
 
+def copy_resources(folder):
+    for name in ("使用说明.md", "使用說明.md", "USAGE.md", "icon_preview.png"):
+        shutil.copy2(ROOT / "docs" / name, folder / name)
+    shutil.copy2(ROOT / "LICENSE", folder / "LICENSE.txt")
+    for item in (ROOT / "examples").iterdir():
+        if item.suffix in {".ctproj", ".md", ".csv"} and item.is_file():
+            (folder / "examples").mkdir(exist_ok=True)
+            shutil.copy2(item, folder / "examples" / item.name)
+
+
 def windows(exe, qt, stage, artifact, version):
     payload = stage / APP
     payload.mkdir()
@@ -147,7 +158,9 @@ def windows(exe, qt, stage, artifact, version):
         raise FileNotFoundError("需要 Visual Studio x64 可再发行运行库")
     for dll in paths[-1].glob("*.dll"):
         shutil.copy2(dll, payload)
-    runtime = copy_runtime(payload)
+    copy_resources(payload)
+    copy_runtime(payload)
+    runtime = runtime_bundle.check(payload / "runtime")
     (payload / MARKER).write_text(version, encoding="ascii")
     command(compiler(), "/Qp", f"/DVersion={version}", f"/DIcon={ROOT / 'assets/icon.ico'}",
             f"/DPayload={payload}", f"/DDest={artifact.parent}", f"/DArtifact={artifact.stem}",
@@ -161,24 +174,26 @@ def macos(bundle, qt, stage, artifact, version):
     info = payload / "Contents/Info.plist"
     with info.open("rb") as source:
         plist = plistlib.load(source)
-    plist.update(CFBundleIdentifier="com.heropml.commtool.qt6candidate",
-                 CFBundleName="CommTool Qt6 Candidate", CFBundleVersion=version,
-                 CFBundleShortVersionString=version, CFBundleIconFile="CommToolQt6.icns",
+    plist.update(CFBundleIdentifier="com.heropml.commtool",
+                 CFBundleName="CommTool", CFBundleVersion=version,
+                 CFBundleShortVersionString=version, CFBundleIconFile="CommTool.icns",
                  NSBluetoothAlwaysUsageDescription="Connect to the selected BLE device.")
     with info.open("wb") as dest:
         plistlib.dump(plist, dest)
     resources = payload / "Contents/Resources"
     resources.mkdir(exist_ok=True)
-    command(sys.executable, "-B", HERE / "make_icns.py", resources / "CommToolQt6.icns")
+    command(sys.executable, "-B", HERE / "make_icns.py", resources / "CommTool.icns")
     (resources / MARKER).write_text(version, encoding="ascii")
+    copy_resources(resources)
+    runtime = runtime_bundle.unix_runtime(resources)
     # 所有资源就位后再做本机临时签名，避免修改已签名的应用包。
     command(qt / "bin/macdeployqt", payload, "-codesign=-")
     command("codesign", "--verify", "--deep", "--strict", payload)
     (stage / "Applications").symlink_to("/Applications")
-    command("hdiutil", "create", "-quiet", "-volname", "CommTool Qt6 Candidate", "-srcfolder",
+    command("hdiutil", "create", "-quiet", "-volname", "CommTool", "-srcfolder",
             stage, "-format", "UDZO", artifact)
     command("hdiutil", "verify", "-quiet", artifact)
-    return {"python": "external 3.11+", "packages": "pyserial, openpyxl, optional hardware adapters"}
+    return runtime
 
 
 def linux(exe, qt, stage, artifact, version):
@@ -187,6 +202,8 @@ def linux(exe, qt, stage, artifact, version):
     binary.mkdir(parents=True)
     libraries.mkdir()
     shutil.copy2(exe, binary / APP)
+    copy_resources(payload)
+    runtime = runtime_bundle.unix_runtime(payload)
     shutil.copy2(ROOT / "assets/icon_preview.png", payload / "icon.png")
     for category in ("platforms", "imageformats", "iconengines", "platforminputcontexts",
                      "platformthemes", "xcbglintegrations", "tls", "networkinformation",
@@ -205,9 +222,9 @@ def linux(exe, qt, stage, artifact, version):
     (payload / MARKER).write_text(version, encoding="ascii")
     launcher = payload / APP
     launcher.write_text(
-        '#!/bin/sh\nset -eu\nbase=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
+        '#!/bin/sh\nset -eu\nbase=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)\n'
         'export LD_LIBRARY_PATH="$base/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
-        'export QT_PLUGIN_PATH="$base/plugins"\nexec "$base/bin/CommToolQt6" "$@"\n', encoding="utf-8")
+        'export QT_PLUGIN_PATH="$base/plugins"\nexec "$base/bin/CommTool" "$@"\n', encoding="utf-8")
     launcher.chmod(0o755)
     with tempfile.TemporaryDirectory(dir=artifact.parent) as work:
         archive = Path(work) / "app.tar.gz"
@@ -218,7 +235,7 @@ def linux(exe, qt, stage, artifact, version):
             dest.write(stub.replace(b"__PAYLOAD_DIGEST__", checksum(archive).encode("ascii")))
             shutil.copyfileobj(stream, dest)
         artifact.chmod(0o755)
-    return {"python": "external 3.11+", "packages": "pyserial, openpyxl, optional hardware adapters"}
+    return runtime
 
 
 def check_format(path):
@@ -279,8 +296,12 @@ def smoke(stage):
             raise ValueError("需要包含内置 Python 检测的应用构建")
         env["QT_QPA_PLATFORM"] = "windows:fontengine=gdi"
     else:
-        env["COMMTOOL_PYTHON"] = sys.executable
+        env["PATH"] = "/usr/bin:/bin"
         env["QT_QPA_PLATFORM"] = "offscreen" if SYSTEM == "Linux" else "cocoa"
+    runtime = launch.parent / "runtime"
+    if SYSTEM == "Darwin":
+        runtime = launch.parent.parent / "Resources/runtime"
+    runtime_bundle.check(runtime)
     command(launch, *SMOKE, env=env, cwd=stage, timeout=40)
 
 
@@ -359,7 +380,7 @@ def simulate(payload, artifact, manifest, workspace):
     if snapshot(data) != before:
         raise RuntimeError("升级时原始配置变化")
     smoke(installed)
-    checks += ["staged-upgrade", "virtual", "loop://"]
+    checks += ["staged-upgrade", "virtual", "loop://", "runtime"]
     # 保留候选阶段新增的文件和配置副本，回退仅作用于隔离目录。
     (data / "candidate.log").write_text("test log\n", encoding="utf-8")
     (data / "capture.jsonl").write_text('{"rx":"PING"}\n', encoding="utf-8")
@@ -375,6 +396,11 @@ def simulate(payload, artifact, manifest, workspace):
     return checks
 
 
+def package_name(version):
+    return {"Windows": f"CommTool_Setup_v{version}.exe", "Darwin": f"CommTool_v{version}.dmg",
+            "Linux": f"CommTool_Setup_v{version}_linux_x86_64.run"}[SYSTEM]
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     modes = cli.add_mutually_exclusive_group(required=True)
@@ -386,7 +412,7 @@ def main():
     if args.verify:
         manifest = json.loads(args.verify.read_text(encoding="utf-8"))
         filename = manifest["filename"]
-        if not re.fullmatch(r"CommToolQt6-Candidate-[\w.-]+", filename):
+        if filename != package_name(source_version()) or manifest["version"] != source_version():
             cli.error("无效的文件名")
         verify(args.verify.parent / filename, manifest)
         print("OK", manifest["sha256"])
@@ -405,10 +431,13 @@ def main():
                        if (folder / name).exists()), None)
     if not executable:
         cli.error(f"未找到 {name}")
-    artifact = out / f"{APP}-Candidate-{version}-{SYSTEM}-{ARCH}-r{args.revision}{SUFFIX}"
+    artifact = out / package_name(version)
     deploy = {"Windows": windows, "Linux": linux, "Darwin": macos}[SYSTEM]
     runtime = deploy(executable, qt, stage, artifact, version)
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    dirty = bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT))
     manifest = dict(channel=CHANNEL, system=SYSTEM, arch=ARCH, version=version, revision=args.revision,
+                    commit=commit, dirty=dirty,
                     filename=artifact.name, size=artifact.stat().st_size, sha256=checksum(artifact),
                     tree_sha256=snapshot(stage), runtime=runtime)
     verify(artifact, manifest)

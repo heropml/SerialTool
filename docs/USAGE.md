@@ -9,11 +9,11 @@
 ## Contents
 
 - [Quick Start](#quick-start)
+- [CommTool v3.0.0](#commtool-v300)
 - [What's New in v2.0.0](#whats-new-in-v200)
 - [What's New in v1.9.1](#whats-new-in-v191)
 - [What's New in v1.9.0](#whats-new-in-v190)
 - [What's New in v1.8.9](#whats-new-in-v189)
-- [What's New in v1.8.8](#whats-new-in-v188)
 - [Features](#features)
   - [Connection](#connection)
   - [Receiving Data](#receiving-data)
@@ -46,6 +46,10 @@ On an empty terminal, use the **Quick start** bar for a Virtual loopback, a bund
 
 ---
 
+## CommTool v3.0.0
+
+The C++ / Qt 6 edition keeps the serial and network workflows, bundles helper runtimes on all three platforms and imports previous window profiles on first normal launch.
+
 ## What's New in v2.0.0
 
 - Use the menu next to the language picker to choose Moonlight, Aurora, Pine Mist or Sunset. Each follows the system by default. Select Light or Dark to keep a fixed appearance.
@@ -67,12 +71,6 @@ On an empty terminal, use the **Quick start** bar for a Virtual loopback, a bund
 
 - **Multiple RTT sessions** — Each tab can connect to a different J-Link, even when the targets use the same device model. Reopen the Probe list to refresh it.
 - **RTT sends** — If the selected channel has no down buffer, CommTool shows a send notice and keeps the connection open.
-
-## What's New in v1.8.8
-
-- Terminal mode shows the current command as each keystroke is sent. Press Enter or click Send to transmit the selected line ending and clear the preview. Local echo follows cursor edits and deletions. Text committed through an input method is also sent.
-- Each serial or RTT tab writes its own HEX or terminal text log, including in the background. Turning on live logging opens the file chooser on the first click. A manual reconnect prompts for a new file if logging was active. A file chosen during the handshake remains selected.
-- Serial display, logs and recordings use the time of the underlying read. The RX status bar shows read chunks and, when configured, silence-delimited groups and decoded frames. Hover over RX for byte and chunk rates. The 20 ms boundary uses the interval between reads.
 
 For earlier versions, see [GitHub Releases](https://github.com/heropml/SerialTool/releases).
 
@@ -311,16 +309,15 @@ Right-click the tray icon and choose **About** to open the **About** dialog. It 
 - **Check for Updates** — fetches the latest version from the update source and compares it with the one you're running:
   - **A newer version is available** → the dialog shows the new version number, the **release notes**, and a **Download and Update** button. Click it to download (a **progress percentage** is shown).
     - **Windows**: the **install wizard** opens — finish with **Next / Install** (**not** a silent install).
-    - **macOS**: the `.dmg` opens; drag the app into Applications and relaunch (unsigned: see `xattr` under Install).
+    - **macOS**: the `.dmg` opens; drag the app into Applications and relaunch.
     - **Linux**: the `.run` installer starts after the app quits and overwrites `~/.local/opt/CommTool`.
   - **Already up to date** → the dialog simply tells you you're on the latest version.
-- **Update sources** — the version manifest tries **Gitee first**, then **GitHub**; each source has an **8-second timeout**. Windows Setup is on Gitee; macOS `.dmg` and Linux `.run` are on GitHub (Gitee also hosts Setup and DMG; Linux packages are published on GitHub only).
-- **Integrity check** — the downloaded file is verified with SHA-256 (and size when present) before the installer runs. A manifest without a digest only offers the manual download page.
+- Updates check Gitee first and fall back to GitHub as needed. Installation requires HTTPS, a matching size and SHA-256 digest, and the expected installer format.
 - **Cancel anytime** — closing the dialog while a download is in progress cancels the download automatically.
 
 ### Auto-saved Configuration
 
-On exit, settings are written to `config/settings.ini` in the install directory; on next launch **everything is restored**:
+Settings are saved per window. Reopening the profile restores the following preferences. Timed sends and live logs may require confirmation.
 
 - Window position and size (including maximised state)
 - Splitter position
@@ -328,7 +325,7 @@ On exit, settings are written to `config/settings.ini` in the install directory;
 - All switches / input fields / dropdown selections
 - Send box content, font size, max line count
 
-If the install directory is read-only (e.g. Program Files without admin), the config falls back to `%APPDATA%\CommTool\config\settings.ini` automatically. A leftover root-level `settings.ini` from older builds is moved into `config\` on startup.
+See Install below for profile locations, migration and rollback.
 
 ---
 
@@ -362,7 +359,7 @@ Bottom-left:
 Bottom-right:
 
 - **📝 log path** — the current log file (elided in the middle, full path on hover); blank when not logging
-- current **version** (`v2.0.0`) — turns into a clickable “● Update vX” badge when a newer version is available
+- current **version** (`v3.0.0`) — turns into a clickable “● Update vX” badge when a newer version is available
 
 ---
 
@@ -399,46 +396,18 @@ A: Writes are append-only — even hundreds of MB stay smooth. **Max Lines** onl
 
 ## Install (Windows / macOS / Linux)
 
-Download the v2.0.0 installers from [GitHub Releases](https://github.com/heropml/SerialTool/releases/tag/comm-v2.0.0) or check available mirrored assets on [Gitee](https://gitee.com/heropml/SerialTool/releases/tag/comm-v2.0.0).
+Close all windows and back up profiles, projects, scripts and logs. Choose a trusted installer for your system. Validation builds are for testing only. See the release pages for published versions.
 
-### Windows
+- Windows x64 — run `CommTool_Setup_v3.0.0.exe` and select the existing directory for upgrades.
+- Apple Silicon — open `CommTool_v3.0.0.dmg` and drag CommTool into Applications. Validation builds use ad hoc signing without notarization. If blocked, wait for a trusted release.
+- Linux x86_64 desktop — run `sh CommTool_Setup_v3.0.0_linux_x86_64.run`. The application uses system graphics libraries, fonts and device permissions. It installs into `~/.local/opt/CommTool`. Append `--rollback` to restore a previous installation if available or `--uninstall` to move the installed directory aside.
 
-- Windows 10 / 11 (64-bit)
-- Recommended: `CommTool_Setup_v2.0.0.exe` — wizard install, optional desktop shortcut; per-user install does not need admin
+All installers include Qt and a Python helper runtime. Physical devices can still require drivers, port permissions or SEGGER J-Link software. Launch the application with `--simulate-serial --smoke` for a hardware-free loopback check. Exit code 0 indicates success.
 
-### macOS
+### First launch and rollback
 
-- **Apple Silicon** (arm64) only: download `CommTool_v2.0.0.dmg` from `comm-v2.0.0`
-- Open the DMG and drag CommTool into **Applications**
-- If macOS says the app is damaged (not notarized), run once:
+On the first normal launch the app searches the old installation (Windows and Linux), user data, CommTool under your home directory and the Qt 6 preview, in order. It copies the first match per slot into a separate directory. Approve only trusted scripts and external commands. Cancellation or invalid input stops migration. Correct the problem and reopen the app. An existing v3 directory prevents reimport of deleted profiles.
 
-```bash
-xattr -dr com.apple.quarantine /Applications/CommTool.app
-```
+Defaults are `%APPDATA%\CommTool\config-v3` on Windows, `~/Library/Application Support/CommTool/config-v3` on macOS and `~/.local/share/CommTool/config-v3` on Linux (subject to XDG settings). Writable portable upgrades can use `config-v3` beside the old installation. External files stay at their original paths. Before reverting, back up the new profiles and restore the previous program and its original settings.
 
-### Linux
-
-- **x86_64**, glibc ≥ 2.27 (Ubuntu 18.04+ / most Kylin desktops). xcb / X11 libs are bundled; you usually do not need extra `apt` packages
-- File: `CommTool_Setup_v2.0.0_linux_x86_64.run`
-
-```bash
-chmod +x CommTool_Setup_v<version>_linux_x86_64.run
-./CommTool_Setup_v<version>_linux_x86_64.run
-```
-
-- Installs to `~/.local/opt/CommTool` (**no sudo**), with an application-menu entry and a desktop icon
-- Launch from the menu / desktop icon, or `~/.local/opt/CommTool/CommTool` (`CommTool` if `~/.local/bin` is on `PATH`)
-- Uninstall: `~/.local/opt/CommTool/uninstall.sh`
-- Empty serial-port list: add your user to `dialout` and log in again: `sudo usermod -aG dialout $USER`
-
----
-
-## System Requirements
-
-- Windows 10 / 11 (64-bit); macOS Apple Silicon; Linux x86_64 with glibc ≥ 2.27
-- About 100–200 MB disk
-- RTT additionally requires the official SEGGER J-Link driver; the application bundles the Python wrapper.
-
----
-
-Found a bug or have a feature request? Get in touch with the developer.
+[GitHub Releases](https://github.com/heropml/SerialTool/releases) · [Gitee](https://gitee.com/heropml/SerialTool/releases)
