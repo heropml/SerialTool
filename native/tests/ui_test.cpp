@@ -183,6 +183,16 @@ private slots:
         QVERIFY(!QFileInfo::exists(profilePath(dest, 7)));
         QCOMPARE(first.value("slot").toInt(), 99);
         QCOMPARE(QSettings(profilePath(dest, 1), QSettings::IniFormat).value("slot").toInt(), 10);
+        const auto empty = dir.filePath("empty");
+        const auto fallback = dir.filePath("single");
+        QVERIFY(QDir().mkpath(empty));
+        QFile comment(profilePath(empty, 2));
+        QVERIFY(comment.open(QIODevice::WriteOnly));
+        comment.write("; no saved options\n[General]\n");
+        comment.close();
+        QVERIFY(migrateProfiles(fallback, {empty}, accept, profilePath(portable, 1)).isEmpty());
+        QCOMPARE(QSettings(profilePath(fallback, 1), QSettings::IniFormat).value("slot").toInt(), 99);
+        QVERIFY(!QFileInfo::exists(profilePath(fallback, 2)));
         QFile broken(profilePath(portable, 2));
         QVERIFY(broken.open(QIODevice::WriteOnly));
         broken.write("[broken");

@@ -110,8 +110,14 @@ jobs:
       - name: Verify local package against its internal manifest
         run: python -B native/packaging/candidate.py --verify build/qt6-internal/candidate.json
 
+      - name: Install on disposable runners and run simulated loopback
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/preflight/qt6-')
+        env:
+          VALIDATION_RUNNER: ${{ runner.environment }}
+        run: python -B native/packaging/test_install.py build/qt6-internal
+
       - name: Save short-lived validation installers
-        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/preflight/qt6-')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/preflight/qt6-')
         uses: actions/upload-artifact@v4
         with:
           name: commtool-preflight-${{ matrix.os }}

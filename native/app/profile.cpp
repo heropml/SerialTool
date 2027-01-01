@@ -44,7 +44,8 @@ Profile lockProfile(const QString &directory, int number)
 }
 
 QString migrateProfiles(const QString &destination, const QStringList &sources,
-                        const std::function<bool(QVariantMap &)> &approve)
+                        const std::function<bool(QVariantMap &)> &approve,
+                        const QString &legacyPrimary)
 {
     const QString failed = "startup_migration_failed";
     if (QFileInfo(destination).isDir())
@@ -62,10 +63,13 @@ QString migrateProfiles(const QString &destination, const QStringList &sources,
     if (!stage.isValid())
         return failed;
     for (int i = 1; i <= 8; ++i) {
-        for (const auto &root : sources) {
-            if (root.isEmpty())
-                continue;
-            const auto path = profilePath(root, i);
+        QStringList candidates;
+        for (const auto &root : sources)
+            if (!root.isEmpty())
+                candidates << profilePath(root, i);
+        if (i == 1 && !legacyPrimary.isEmpty())
+            candidates << legacyPrimary;
+        for (const auto &path : candidates) {
             const QFileInfo info(path);
             if (!info.exists())
                 continue;
@@ -75,8 +79,10 @@ QString migrateProfiles(const QString &destination, const QStringList &sources,
             QVariantMap values;
             for (const auto &key : source.allKeys())
                 values.insert(key, source.value(key));
-            if (source.status() != QSettings::NoError || (values.isEmpty() && info.size() > 0))
+            if (source.status() != QSettings::NoError)
                 return failed;
+            if (values.isEmpty())
+                break;
             if (!approve || !approve(values))
                 return "cancel";
             QSettings output(profilePath(stage.path(), i), QSettings::IniFormat);

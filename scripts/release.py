@@ -41,12 +41,22 @@ def asset_url(site, name):
     return f"https://{site}.com/{REPO}/releases/download/{TAG}/{name}"
 
 
+def release_summary(notes):
+    paragraphs = re.split(r"\n[ \t]*\n+", notes.strip(), maxsplit=2)
+    require(paragraphs[0].strip() == "# " + TITLE, "Release notes version mismatch")
+    require(len(paragraphs) > 1 and paragraphs[1].strip()
+            and not paragraphs[1].lstrip().startswith(("#", "-", "*", ">", "`")),
+            "A plain text release summary must follow the title")
+    return " ".join(paragraphs[1].split())
+
+
 def prepare(source, out):
     """Validate file identities, SHA-256, runtime imports, rollback and common source revision."""
     files, revisions = {}, set()
+    pins = (ROOT / "constraints-runtime.txt").read_text("utf8").splitlines()
     notes = (ROOT / "docs/RELEASE_NOTES.md").read_text("utf8").strip()
-    require(TITLE in notes, "Release notes version mismatch")
-    manifest = {"version": VERSION, "notes": notes.split("\n\n")[1]}
+    manifest = {"version": VERSION, "notes": release_summary(notes)}
+    installed = []
     for path in source.rglob("candidate.json"):
         record = json.loads(path.read_text("utf8"))
         system = record["system"]
@@ -61,8 +71,13 @@ def prepare(source, out):
         report = json.loads(path.with_name("rehearsal.json").read_text("utf8"))
         require({"rollback", "loop://", "eight-profiles", "runtime"}.issubset(report["passed"]),
                 "Incomplete rehearsal")
-        packages = {k.lower().replace("_", "-") for k in record["runtime"]["packages"]}
-        require({"pyserial", "pylink-square", "bleak", "openpyxl"}.issubset(packages), "Missing runtime")
+        if "installed-smoke" in report["passed"] and report.get("sha256") == record["sha256"]:
+            installed.append(system)
+        packages = {k.lower().replace("_", "-"): v for k, v in record["runtime"]["packages"].items()}
+        for pin in pins:
+            if "==" in pin and not pin.startswith("#"):
+                key, version = pin.strip().split("==")
+                require(packages.get(key) == version, "Missing or mismatched runtime dependency: " + key)
         item = path.with_name(name)
         require(not item.is_symlink() and item.stat().st_size == record["size"] > 512
                 and digest(item) == record["sha256"], "Size or digest mismatch: " + name)
@@ -84,12 +99,13 @@ def prepare(source, out):
     for system in FILES:
         path = files[system]
         shutil.copyfile(path, out / path.name)
+        require(digest(out / path.name) == manifest["sha256" + FILES[system][0]], "Copy verification failed")
         if path.stat().st_size <= LIMIT:
             gitee.append(path.name)
         else:
-            notes += f"\n\nLinux 请从 [GitHub]({asset_url('github', path.name)}) 下载。"
+            notes += f"\n\nLinux x86_64 安装包超过 Gitee 单文件限制。[从 GitHub 下载]({asset_url('github', path.name)})。"
     for name, data in [("latest.json", manifest), ("plan.json", dict(commit=revisions.pop(), tag=TAG,
-                       github=[files[s].name for s in FILES], gitee=gitee))]:
+                       github=[files[s].name for s in FILES], gitee=gitee, installed=sorted(installed)))]:
         (out / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", "utf8", newline="\n")
     (out / "notes.md").write_text(notes + "\n", "utf8", newline="\n")
     return manifest
@@ -134,6 +150,13 @@ def publish(out, approval):
     require(approval == TAG, "Explicit release tag required")
     plan = json.loads((out / "plan.json").read_text("utf8"))
     notes = (out / "notes.md").read_text("utf8").strip()
+    manifest = json.loads((out / "latest.json").read_text("utf8"))
+    require(plan.get("installed") == sorted(FILES), "Missing installed application checks")
+    require(plan["tag"] == TAG and plan["github"] == [f[1] for f in FILES.values()]
+            and plan["gitee"] == [n for n in plan["github"] if (out / n).stat().st_size <= LIMIT],
+            "Unexpected publication plan")
+    for suffix, name, _ in FILES.values():
+        require(digest(out / name) == manifest["sha256" + suffix], "Staged asset changed")
     commit = run("git", "rev-parse", "HEAD")
     require(not run("git", "status", "--porcelain", "--untracked-files=no"), "Tracked changes present")
     require(run("git", "branch", "--show-current") == "CommTool", "Stable branch required")
@@ -174,7 +197,7 @@ def publish(out, approval):
         if name not in present:
             gitee(endpoint, file=out / name)
         require(remote_ok("gitee", out / name), "Gitee digest mismatch")
-    print("Both releases verified", TAG)
+    return TAG
 
 
 if __name__ == "__main__":
@@ -186,7 +209,7 @@ if __name__ == "__main__":
     try:
         prepare(args.input, args.out)
         if args.publish:
-            publish(args.out, args.publish)
+            print("Both releases verified", publish(args.out, args.publish))
         else:
             print("Offline preparation complete", args.out)
     except (ValueError, OSError, KeyError, RuntimeError, subprocess.CalledProcessError) as err:

@@ -17,6 +17,7 @@
 #include <QMessageBox>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
 #include <QTimer>
 #include <QTextStream>
 #include <cstdlib>
@@ -128,6 +129,7 @@ int main(int argc, char **argv)
         const auto roaming = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
         const auto legacy = QDir::homePath() + "/CommTool";
         QStringList sources;
+        QString legacyPrimary;
 #ifdef Q_OS_MACOS
         directory = roaming + "/config-v3";
 #else
@@ -139,18 +141,29 @@ int main(int argc, char **argv)
         sources << base + "/config" << base;
         const auto portable = base + "/config-v3";
         const auto installed = roaming + "/config-v3";
-        const bool usePortable = QFileInfo(portable).isDir() ||
-            (!QFileInfo(installed).exists() && QFileInfo(base).isWritable()
-             && (QFileInfo(base + "/config").isDir() || QFileInfo::exists(base + "/settings.ini")));
-        directory = usePortable ? portable : installed;
+        const bool previous = QFileInfo(portable).isDir();
+        const bool portableUpgrade = !QFileInfo(installed).exists()
+            && (QFileInfo(base + "/config").isDir() || QFileInfo::exists(base + "/settings.ini"));
+        /* Windows 目录属性不能反映当前用户的实际写入权限。 */
+        QTemporaryFile probe((previous ? portable : base) + "/.commtool-write-XXXXXX");
+        directory = (previous || portableUpgrade) && probe.open() ? portable : installed;
+        legacyPrimary = QDir(qEnvironmentVariable("APPDATA", QDir::homePath()))
+                            .filePath("NetworkTool/settings.ini");
 #endif
         sources << roaming + "/config" << roaming << legacy + "/config" << legacy
                 << preview + "/config";
+#ifndef Q_OS_MACOS
+        if (previous && directory != portable) {
+            /* 只复制该版仍保留的槽位，避免重新导入用户已经删除的配置。 */
+            sources = QStringList{portable};
+            legacyPrimary.clear();
+        }
+#endif
         sources.removeDuplicates();
         const auto result = migrateProfiles(directory, sources, [](QVariantMap &values) {
             setUiLanguage(values.value("language", "zh").toString());
             return Automation::confirmImport(nullptr, values);
-        });
+        }, legacyPrimary);
         if (!result.isEmpty()) {
             if (result != "cancel")
                 startupWarning(directory, result);

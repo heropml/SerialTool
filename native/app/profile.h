@@ -55,9 +55,11 @@ Profile lockProfile(const QString &directory, int number);
  * @destination: 新版专用目录，已存在时保留其中全部内容
  * @sources: 按优先级从高到低排列的旧配置目录
  * @approve: 同步审核待写入的配置，返回假表示取消整批导入
+ * @legacyPrimary: 所有目录都缺少主配置时可用的旧版单文件路径，空串表示无
  *
  * Context: 在 GUI 线程创建首个窗口之前调用，可能等待锁或显示授权对话框。
  * Return: 成功返回空串，取消返回 cancel，其他错误返回启动提示键。
  */
 QString migrateProfiles(const QString &destination, const QStringList &sources,
-                        const std::function<bool(QVariantMap &)> &approve);
+                        const std::function<bool(QVariantMap &)> &approve,
+                        const QString &legacyPrimary = {});

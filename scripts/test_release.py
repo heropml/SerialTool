@@ -31,7 +31,21 @@ class Staging(unittest.TestCase):
                           size=item.stat().st_size, sha256=r.digest(item))
             (folder / "candidate.json").write_text(json.dumps(record), "utf8")
             (folder / "rehearsal.json").write_text(json.dumps(
-                dict(passed=["rollback", "loop://", "runtime", "eight-profiles"])), "utf8")
+                dict(sha256=record["sha256"], passed=["rollback", "loop://", "runtime", "eight-profiles", "installed-smoke"])), "utf8")
+
+    def test_summary(self):
+        heading = "# " + r.TITLE
+        for bad in (heading, heading + "\n\n## heading", "# old\n\n" + r.TITLE, heading + "\n\n- list"):
+            with self.assertRaises(ValueError):
+                r.release_summary(bad)
+        self.assertEqual(r.release_summary(heading + "\n\nPlain\ntext\n\n## Changes"), "Plain text")
+
+    def test_installation_guard(self):
+        (self.source / "Darwin/rehearsal.json").write_text(json.dumps(
+            dict(passed=["rollback", "loop://", "runtime", "eight-profiles"])), "utf8")
+        r.prepare(self.source, self.out)
+        with self.assertRaisesRegex(ValueError, "Missing installed"):
+            r.publish(self.out, r.TAG)
 
     def test_offline(self):
         manifest = r.prepare(self.source, self.out)
@@ -71,6 +85,13 @@ class Staging(unittest.TestCase):
         (self.source / "Darwin/rehearsal.json").write_text('{"passed":["runtime"]}', "utf8")
         with self.assertRaises(ValueError):
             r.prepare(self.source, self.out)
+
+    def test_staged_change(self):
+        r.prepare(self.source, self.out)
+        (self.out / r.FILES["Darwin"][1]).write_bytes(b"changed")
+        with patch.object(r, "run", side_effect=AssertionError("unexpected git command")):
+            with self.assertRaisesRegex(ValueError, "Staged asset changed"):
+                r.publish(self.out, r.TAG)
 
     def test_mock_dual_release(self):
         r.prepare(self.source, self.out)

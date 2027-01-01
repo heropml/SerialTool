@@ -5,6 +5,7 @@ umask 077
 app="$HOME/.local/opt/CommTool"
 parent=$(dirname "$app")
 desktop="${XDG_DATA_HOME:-$HOME/.local/share}/applications/commtool.desktop"
+cli="$HOME/.local/bin/CommTool"
 marker=.commtool-managed
 mkdir -p "$parent" "$(dirname "$desktop")" "$HOME/.local/bin"
 exec 9>"$parent/.commtool-install.lock"
@@ -33,6 +34,15 @@ case "${1:-}" in
  "") ;;
  *) echo "Usage: $0 [--rollback|--uninstall]" >&2; exit 2 ;;
 esac
+# Leave unrelated shortcuts and files alone.
+if test -e "$cli" || test -L "$cli"; then
+    test "$(readlink "$cli" || true)" = "$app/CommTool" || exit 1
+fi
+if test -e "$desktop" || test -L "$desktop"; then
+    test -f "$desktop" && test ! -L "$desktop" || exit 1
+    grep -Fxq "Exec=$app/CommTool" "$desktop" ||
+        grep -Fxq "Exec=\"$app/CommTool\"" "$desktop" || exit 1
+fi
 tmp=$(mktemp -d "$parent/.commtool.XXXXXXXX")
 start=$(awk '/^__COMMTOOL_PAYLOAD__$/ {print NR + 1; exit}' "$0")
 tail -n +"$start" "$0" > "$tmp/content.tgz"
@@ -68,8 +78,7 @@ if ! mv "$new" "$app"; then
     exit 1
 fi
 mv "$tmp/commtool.desktop" "$desktop"
-cli="$HOME/.local/bin/CommTool"
-if ! test -e "$cli" || test -L "$cli"; then ln -sfn "$app/CommTool" "$cli"; fi
+if ! test -L "$cli"; then ln -s "$app/CommTool" "$cli"; fi
 rm -f -- "$tmp/content.tgz"
 rmdir "$tmp"
 echo "Installed $app"
