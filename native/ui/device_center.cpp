@@ -536,7 +536,7 @@ void DeviceCenter::refresh()
         names << trKey("device_col_" + key);
     table_->setHorizontalHeaderLabels(names);
     results_->setHorizontalHeaderLabels({"#",trKey("device_scan_target"),trKey("device_scan_status"),trKey("device_scan_result")});
-    setStyleSheet(uiColor("dialog_style") + QString(
+    setStyleSheet(uiColor("dialog_style") + toolStyle(
         "QDialog,QWidget{background-color:%1;color:%2} QSpinBox{padding:0 2px;max-height:21px}"
         "QTableWidget{background-color:%3;color:%2;"
         "alternate-background-color:%4;border:1px solid %5} QHeaderView::section{background-color:%4;"

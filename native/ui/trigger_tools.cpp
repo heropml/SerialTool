@@ -530,7 +530,7 @@ void TriggerTools::refresh()
         mode_->addItem(trKey("trg_m_" + key));
     for (const auto &key : scopes)
         scope_->addItem(trKey("trg_s_" + key));
-    dialog_->setStyleSheet(uiColor("dialog_style") + QString(
+    dialog_->setStyleSheet(uiColor("dialog_style") + toolStyle(
         "QPushButton#PlotGhostBtn{background-color:%1;color:%2;border:1px solid %3;border-radius:6px;"
         "font-family:'Segoe UI';font-size:12px;padding:5px 12px;}"
         "QPushButton#PlotGhostBtn:hover{background-color:%4;}"

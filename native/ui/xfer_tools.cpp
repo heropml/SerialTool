@@ -325,10 +325,15 @@ void XferTools::refresh()
         w = qMax(w, direction_->fontMetrics().horizontalAdvance(trKey(key)));
     for (auto *label : {direction_, protocol_, file_})
         label->setFixedWidth(w + 2);
-    auto style = uiColor("dialog_style") + QStringLiteral(R"(
+#ifdef Q_OS_MACOS
+    const QString logFonts = "'" + monoFont(10).family() + "'";
+#else
+    const QString logFonts = "'Consolas','Courier New',monospace";
+#endif
+    auto style = uiColor("dialog_style") + toolStyle(QStringLiteral(R"(
         QLabel#XferHint {color:%1;font-size:11px;}
         QTextEdit#XferLog {background:%2;color:%3;border:1px solid %4;
-            border-radius:6px;font-family:'Consolas','Courier New',monospace;font-size:11px;}
+            border-radius:6px;font-family:%10;font-size:11px;}
         QProgressBar {border:1px solid %4;border-radius:6px;background:%2;
             height:16px;text-align:center;color:%3;}
         QProgressBar::chunk {background:%5;border-radius:5px;}
@@ -341,9 +346,9 @@ void XferTools::refresh()
         QPushButton#ArHelpBtn {background:%8;color:%1;border:0;
             border-radius:13px;font-family:'Segoe UI';font-size:14px;font-weight:600;}
         QPushButton#ArHelpBtn:hover {background:%9;color:%3;}
-    )").arg(uiColor("text_sec"), uiColor("card_bg"), uiColor("text"), uiColor("separator"),
+    )")).arg(uiColor("text_sec"), uiColor("card_bg"), uiColor("text"), uiColor("separator"),
             uiColor("accent"), uiColor("accent_hover"), uiColor("accent_pressed"),
-            uiColor("ghost_bg"), uiColor("ghost_hover"));
+            uiColor("ghost_bg"), uiColor("ghost_hover"), logFonts);
 #ifdef Q_OS_WIN
     style += "QLabel#XferHint{margin-top:-2px;margin-bottom:-2px;}";
     mode_->setFixedHeight(22);
@@ -379,9 +384,9 @@ void XferTools::showHelp()
     button->setMinimumHeight(30);
     connect(button, &QPushButton::clicked, &dlg, &QDialog::accept);
     root->addWidget(button, 0, Qt::AlignRight);
-    dlg.setStyleSheet(uiColor("dialog_style") + QStringLiteral("QDialog{background:%1;}QLabel{color:%2;background:transparent;"
+    dlg.setStyleSheet(uiColor("dialog_style") + toolStyle(QStringLiteral("QDialog{background:%1;}QLabel{color:%2;background:transparent;"
         "font:12px 'Segoe UI';}QScrollArea{background:transparent;border:1px solid %3;border-radius:6px;}"
-        "QScrollArea > QWidget > QWidget{background:transparent;}")
+        "QScrollArea > QWidget > QWidget{background:transparent;}"))
         .arg(uiColor("window_bg"), uiColor("text"), uiColor("separator")));
     dlg.exec();
 }

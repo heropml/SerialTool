@@ -86,10 +86,10 @@ void helpWindow(QDialog *parent, const QString &prefix)
     auto *close = command("dlg_close", "PlotGhostBtn");
     QObject::connect(close, &QPushButton::clicked, &dlg, &QDialog::accept);
     root->addWidget(close, 0, Qt::AlignRight);
-    dlg.setStyleSheet(QStringLiteral("QDialog{background:%1;}QLabel{color:%2;background:transparent;"
+    dlg.setStyleSheet(toolStyle(QStringLiteral("QDialog{background:%1;}QLabel{color:%2;background:transparent;"
         "font:12px 'Segoe UI';}QScrollArea{background:transparent;border:1px solid %3;border-radius:6px;}"
         "QScrollArea > QWidget > QWidget{background:transparent;}"
-        "QPushButton#PlotGhostBtn{font:12px 'Segoe UI';padding:5px 16px;}")
+        "QPushButton#PlotGhostBtn{font:12px 'Segoe UI';padding:5px 16px;}"))
         .arg(uiColor("window_bg"), uiColor("text"), uiColor("separator")));
     dlg.exec();
 }
@@ -109,7 +109,7 @@ void styleDialog(QDialog *dialog, bool diff)
     for (auto *text : dialog->findChildren<QLabel *>())
         if (text->property("ui_key").isValid())
             text->setText(trKey(text->property("ui_key").toString()));
-    auto style = uiColor("dialog_style") + QStringLiteral(R"(
+    auto style = uiColor("dialog_style") + toolStyle(QStringLiteral(R"(
         QPushButton#PlotGhostBtn {background:%1;color:%2;border:1px solid %3;border-radius:6px;
             font-family:'Segoe UI';font-size:12px;padding:4px 12px;}
         QPushButton#PlotGhostBtn:hover {background:%4;}
@@ -130,7 +130,7 @@ void styleDialog(QDialog *dialog, bool diff)
         QTableWidget#DiffTable::item:selected {background:%5;color:white;}
         QHeaderView::section {background:%1;color:%9;border:0;border-bottom:1px solid %3;
             padding:4px 8px;font-family:'Segoe UI';font-size:11px;}
-    )").arg(uiColor("input_bg"), uiColor("text"), uiColor("separator"), uiColor("ghost_hover"),
+    )")).arg(uiColor("input_bg"), uiColor("text"), uiColor("separator"), uiColor("ghost_hover"),
             uiColor("accent"), uiColor("accent_hover"), uiColor("danger"), uiColor("danger_hover"),
             uiColor("text_sec"), uiColor("card_bg"));
     if (diff)

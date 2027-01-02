@@ -100,6 +100,17 @@ private slots:
 #endif
     }
 
+    void toolFonts()
+    {
+        const QString style = "QLabel{font:12px 'Segoe UI'} QLineEdit{font-family:'Consolas'}";
+#ifdef Q_OS_MACOS
+        QCOMPARE(toolStyle(style), QString("QLabel{font:12px '%1'} QLineEdit{font-family:'%2'}")
+                                       .arg(uiFont(10).family(), monoFont(10).family()));
+#else
+        QCOMPARE(toolStyle(style), style);
+#endif
+    }
+
     /**
      * cardShadows() - 验证经典与玻璃背景在不同缩放下均生成可用的投影
      */

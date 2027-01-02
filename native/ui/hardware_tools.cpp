@@ -115,7 +115,7 @@ void prepareTable(QTableView *view, const QList<int> &widths, bool ble)
  */
 QString dialogStyle()
 {
-    return uiColor("dialog_style") + QString(
+    return uiColor("dialog_style") + toolStyle(
         "QLineEdit#SnipSearch{background:%1;border:1px solid %2;border-radius:6px;padding:6px 10px;"
         "color:%3;font:12px 'Segoe UI'} QLineEdit#SnipSearch:focus{border-color:%4;background:%5}"
         "QTableView{background:%6;alternate-background-color:%7;color:%3;border:1px solid %2;"

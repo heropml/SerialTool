@@ -93,3 +93,6 @@ QFont uiFont(int pt, bool bold = false);
  * Return: 用于收发正文的字体。
  */
 QFont monoFont(int pt);
+
+/** 将工具窗口内嵌样式的字体映射到当前平台。 */
+QString toolStyle(QString style);

@@ -54,7 +54,7 @@ QStringList choices(const QString &field)
  */
 int comboWidth(const QString &field)
 {
-    QFont font("Segoe UI");
+    auto font = uiFont(10);
     font.setPixelSize(11);
     QFontMetrics metrics(font);
     int width = field == "cs" ? 60 : 56;
@@ -801,9 +801,9 @@ void SequenceTools::updateResults()
     loops_->setEnabled(!active && dataset_.isEmpty());
     loopLabel_->setEnabled(loops_->isEnabled());
     export_->setEnabled(!active && !results.isEmpty() && !summary.isEmpty());
-    const QString style = active ? "QPushButton,QPushButton:disabled{background:" + accent +
+    const QString style = active ? toolStyle("QPushButton,QPushButton:disabled{background:" + accent +
         ";color:#fff;border:0;border-radius:8px;font-family:'Segoe UI';font-size:12px;"
-        "font-weight:600;padding:5px 14px;}" : QString();
+        "font-weight:600;padding:5px 14px;}") : QString();
     if (run_->styleSheet() != style)
         run_->setStyleSheet(style);
 }
@@ -812,7 +812,7 @@ void SequenceTools::refresh()
 {
     if (!rows_)
         return;
-    auto style = uiColor("dialog_style") + QStringLiteral(R"(
+    auto style = uiColor("dialog_style") + toolStyle(QStringLiteral(R"(
         QLabel#ArDesc {color:%1;font-size:11px;}
         QLabel#SeqHdr {color:%1;font-size:11px;font-weight:bold;margin-top:-1px;margin-bottom:-1px;}
         QLabel#SeqSummary {font-size:12px;}
@@ -826,7 +826,7 @@ void SequenceTools::refresh()
         QSplitter#MsColSplit {background:transparent;}
         QSplitter#MsColSplit::handle {background:%5;margin:5px 3px;border-radius:1px;}
         QSplitter#MsColSplit::handle:hover {background:%6;margin:3px 3px;}
-    )").arg(uiColor("text_sec"), uiColor("ghost_bg"), uiColor("text"), uiColor("ghost_hover"),
+    )")).arg(uiColor("text_sec"), uiColor("ghost_bg"), uiColor("text"), uiColor("ghost_hover"),
             uiColor("separator"), uiColor("accent"));
 #ifdef Q_OS_WIN
     style += "QPushButton#PlotGhostBtn{padding:4px 14px 5px 14px;}"

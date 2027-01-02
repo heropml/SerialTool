@@ -89,7 +89,7 @@ QJsonArray parseLibrary(const QByteArray &data)
  */
 QString consoleStyle()
 {
-    return uiColor("dialog_style") + QString(R"(
+    return uiColor("dialog_style") + toolStyle(R"(
         QPushButton#PlotGhostBtn {background:%1;color:%2;border:1px solid %3;border-radius:6px;
             font-family:'Segoe UI';font-size:12px;padding:3px 12px 5px;}
         QPushButton#PlotGhostBtn:hover {background:%4;}

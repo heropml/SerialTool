@@ -268,7 +268,7 @@ QString formatResult(const QVariantMap &data, int fc)
 QString dialogStyle(bool slave)
 {
     QString style = uiColor("dialog_style");
-    style += QStringLiteral(R"(
+    style += toolStyle(QStringLiteral(R"(
         QPushButton#PlotGhostBtn { background-color:%1; color:%2; border:1px solid %3;
             border-radius:6px; font-family:'Segoe UI'; font-size:12px; padding:%4; }
         QPushButton#PlotGhostBtn:hover { background-color:%5; }
@@ -284,7 +284,7 @@ QString dialogStyle(bool slave)
         QScrollArea#ArScroll > QWidget > QWidget, QWidget#ArRow { background:transparent; }
         QSplitter#MbmSplit::handle {background:%3; margin:4px 1px; border-radius:2px;}
         QSplitter#MbmSplit::handle:hover {background:%8;}
-    )").arg(uiColor("input_bg"), uiColor("text"), uiColor("separator"), slave ? "5px 16px 4px 16px" : "4px 12px 3px 12px",
+    )")).arg(uiColor("input_bg"), uiColor("text"), uiColor("separator"), slave ? "5px 16px 4px 16px" : "4px 12px 3px 12px",
             uiColor("ghost_hover"), uiColor("text_sec"), uiColor("danger"), uiColor("accent"));
 #ifdef Q_OS_WIN
     if (slave)

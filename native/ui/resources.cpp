@@ -173,3 +173,13 @@ QFont monoFont(int pt)
     return QFont("DejaVu Sans Mono", pt);
 #endif
 }
+
+QString toolStyle(QString style)
+{
+#ifdef Q_OS_MACOS
+    // Cocoa 在使用字体替换表之前就会查找缺失的字体，需在解析 QSS 前替换。
+    style.replace("'Segoe UI'", "'" + uiFont(10).family() + "'");
+    style.replace("'Consolas'", "'" + monoFont(10).family() + "'");
+#endif
+    return style;
+}

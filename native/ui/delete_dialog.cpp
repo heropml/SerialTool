@@ -87,7 +87,7 @@ bool confirmDeletion(QWidget *parent, const QString &title, const QString &body,
     cancel->setFocus();
     QObject::connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
     QObject::connect(remove, &QPushButton::clicked, &dialog, &QDialog::accept);
-    card->setStyleSheet(QStringLiteral(R"(
+    card->setStyleSheet(toolStyle(QStringLiteral(R"(
         QFrame#DialogCard {background:%1;border-radius:14px;}
         QLabel {background:transparent;color:%2;}
         QLabel#DialogStatusIcon {background:%3;color:white;border-radius:22px;font: bold 22px 'Segoe UI';}
@@ -98,7 +98,7 @@ bool confirmDeletion(QWidget *parent, const QString &title, const QString &body,
         QPushButton#DialogGhostBtn {background:%6;color:%2;font-weight:500;}
         QPushButton#DialogGhostBtn:hover {background:%7;}
         QPushButton#DialogGhostBtn:pressed {background:%8;}
-    )").arg(uiColor("card_bg"), uiColor("text"), uiColor("danger"), uiColor("text_sec"),
+    )")).arg(uiColor("card_bg"), uiColor("text"), uiColor("danger"), uiColor("text_sec"),
             uiColor("danger_hover"), uiColor("ghost_bg"), uiColor("ghost_hover"), uiColor("ghost_pressed")));
     return dialog.exec() == QDialog::Accepted;
 }

@@ -147,7 +147,7 @@ void refreshDialog(QDialog *dialog, const QString &title, QString style)
     for (const auto &name : {"text", "text_sec", "accent", "danger", "separator", "card_bg",
                              "input_bg", "ghost_bg", "ghost_hover"})
         style.replace("[" + QString(name) + "]", uiColor(name));
-    dialog->setStyleSheet(uiColor("dialog_style") + style);
+    dialog->setStyleSheet(uiColor("dialog_style") + toolStyle(style));
 }
 
 /**

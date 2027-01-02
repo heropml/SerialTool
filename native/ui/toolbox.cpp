@@ -540,7 +540,7 @@ void Toolbox::refresh()
         if (!key.isEmpty() && trKey(key) != key)
             w->setToolTip(tipHtml(trKey(key)));
     }
-    setStyleSheet(uiColor("dialog_style") + QString(
+    setStyleSheet(uiColor("dialog_style") + toolStyle(
         "QTabWidget::pane{border:1px solid %1;border-radius:8px;top:-1px}"
         "QTabBar::tab{background:%2;color:%3;padding:6px 16px;border-top-left-radius:6px;"
         "border-top-right-radius:6px;margin-right:2px}QTabBar::tab:selected{background:%4;color:white}"

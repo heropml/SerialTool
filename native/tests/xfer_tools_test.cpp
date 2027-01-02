@@ -17,6 +17,7 @@
 #include <QSettings>
 #include <QSpinBox>
 #include <QTemporaryDir>
+#include <QTextEdit>
 #include <QtTest>
 
 namespace {
@@ -153,6 +154,11 @@ private slots:
         auto *dialog = f.findChild<QDialog *>("XferDialog");
         QVERIFY(dialog);
         QCOMPARE(dialog->size(), QSize(560, 480));
+#ifdef Q_OS_MACOS
+        auto *log = dialog->findChild<QTextEdit *>("XferLog");
+        QVERIFY(log);
+        QCOMPARE(log->font().families(), monoFont(10).families());
+#endif
         auto *mode = f.findChild<QComboBox *>();
         QCOMPARE(mode->currentData().toString(), "xmodem-crc");
         const auto shots = qEnvironmentVariable("COMMTOOL_CAPTURE_DIR");

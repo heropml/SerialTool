@@ -73,7 +73,7 @@ private:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         const double w = width(), h = height();
-        QFont font("Segoe UI", kind == 2 ? 12 : 10);
+        auto font = uiFont(kind == 2 ? 12 : 10);
         font.setBold(true);
         p.setFont(font);
         if (kind == 1) {
@@ -224,7 +224,7 @@ void recordHelp(QWidget *owner, const QString &topic)
     close->setObjectName("PlotGhostBtn");
     layout->addWidget(close, 0, Qt::AlignRight);
     QObject::connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
-    dialog.setStyleSheet(QString(
+    dialog.setStyleSheet(toolStyle(
         "QDialog{background:%1} QLabel{color:%2;background:transparent;font:12px 'Segoe UI'}"
         "QScrollArea{background:transparent;border:1px solid %3;border-radius:6px}"
         "QScrollArea>QWidget>QWidget{background:transparent}"
@@ -365,7 +365,7 @@ void DashboardTools::refresh()
     clear_->setText(trKey("plot_clear"));
     help_->setToolTip(tipHtml(trKey("plot_help_btn")));
     const QColor alarm(uiColor("danger"));
-    setStyleSheet(uiColor("dialog_style") + QString(
+    setStyleSheet(uiColor("dialog_style") + toolStyle(
         "QPushButton#PlotGhostBtn{background:%1;color:%2;border:1px solid %3;border-radius:6px;"
         "font:12px 'Segoe UI';padding:4px 12px} QPushButton#PlotGhostBtn:hover{background:%4}"
         "QPushButton#PlotHelpBtn{background:transparent;color:%5;border:1px solid %3;border-radius:13px;"

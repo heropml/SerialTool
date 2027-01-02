@@ -405,7 +405,7 @@ void ReplyTools::build()
     style_ = uiColor("dialog_style");
     language_ = uiLanguage();
     setWindowTitle(trKey("ar_title"));
-    setStyleSheet(style_ + QStringLiteral(R"(
+    setStyleSheet(style_ + toolStyle(QStringLiteral(R"(
 QPushButton#PlotGhostBtn {background:%1;color:%2;border:1px solid %3;border-radius:6px;
     font-family:'Segoe UI';font-size:12px;padding:3px 12px 5px;}
 QPushButton#PlotGhostBtn:hover {background:%4;}
@@ -428,9 +428,9 @@ QSplitter#ArRowSplit::handle:hover {background:%7;}
 QLineEdit:disabled,QComboBox:disabled {background:%8;color:%5;border:1px solid %3;}
 QCheckBox:disabled,QLabel:disabled {color:%5;}
 QPlainTextEdit#ArScriptEdit {background:%1;color:%2;border:1px solid %3;border-radius:6px;
-    font-family:Consolas;font-size:12px;}
+    font-family:'Consolas';font-size:12px;}
 QPlainTextEdit#ArScriptEdit:disabled {background:%8;color:%5;}
-)").arg(uiColor("input_bg"), uiColor("text"), uiColor("separator"), uiColor("ghost_hover"),
+)")).arg(uiColor("input_bg"), uiColor("text"), uiColor("separator"), uiColor("ghost_hover"),
         uiColor("text_sec"), uiColor("danger"), uiColor("accent"), uiColor("window_bg")));
     auto *root = new QVBoxLayout(body_);
     root->setContentsMargins(12, 12, 12, 12);

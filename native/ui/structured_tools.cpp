@@ -258,7 +258,7 @@ void StructuredTools::refresh()
     source_->setItemText(0, trKey("structured_all_sources"));
     help_->setToolTip(tipHtml(trKey("structured_help_btn")));
     model_->retranslate();
-    setStyleSheet(uiColor("dialog_style") + QString(
+    setStyleSheet(uiColor("dialog_style") + toolStyle(
         "QDialog{background:%1;color:%2} QTableView{background:%3;color:%2;"
         "alternate-background-color:%4;border:1px solid %5}"
         "QHeaderView::section{background:%4;color:%2;border:0;border-right:1px solid %5;padding:6px}"

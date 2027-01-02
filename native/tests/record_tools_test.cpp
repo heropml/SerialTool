@@ -18,6 +18,7 @@
 #include <QMessageBox>
 #include <QNetworkDatagram>
 #include <QNetworkProxy>
+#include <QPointer>
 #include <QPushButton>
 #include <QSettings>
 #include <QTableWidget>
@@ -560,12 +561,17 @@ private slots:
         for (auto *speed : f.findChildren<QComboBox *>())
             if (speed->count() == 5)
                 speed->setCurrentIndex(4);
-        int confirms = 0;
+        QStringList confirms;
+        QPointer<QMessageBox> answered;
         bool occupy = false;
         QTimer answer;
         connect(&answer, &QTimer::timeout, &answer, [&] {
             if (auto *box = qobject_cast<QMessageBox *>(qApp->activeModalWidget())) {
-                ++confirms;
+                // Cocoa 关闭弹窗时可能再次触发定时器。每个实例只应答一次。
+                if (box == answered || !box->isVisible())
+                    return;
+                answered = box;
+                confirms.append(box->text());
                 if (occupy)
                     s.claimTask(s.current().id, "script");
                 box->button(QMessageBox::Yes)->click();
@@ -576,23 +582,26 @@ private slots:
         QSignalSpy notes(&f.tools, &RecordTools::notice);
         QVERIFY(s.claimTask(id, "script").isEmpty());
         f.click("rr_play");
-        QCOMPARE(confirms, 0);
+        QVERIFY(confirms.isEmpty());
         QCOMPARE(notes.count(), 1);
         QCOMPARE(notes.first().first().toString(), taskNotice("script"));
         QVERIFY(!f.tools.replaying());
         s.releaseTask(id, "script");
         occupy = true;
         f.click("rr_play");
-        QCOMPARE(confirms, 1);
+        QCOMPARE(confirms.size(), 1);
+        QVERIFY(confirms.first().contains("loop://"));
         QCOMPARE(notes.count(), 2);
         QVERIFY(!f.tools.replaying());
         QCOMPARE(s.current().txPackets, 1u);
         s.releaseTask(id, "script");
         occupy = false;
-        confirms = 0;
+        const auto firstPrompt = confirms.first();
+        confirms.clear();
         f.click("rr_play");
         answer.stop();
-        QCOMPARE(confirms, 2);
+        const auto speedPrompt = trKey("rr_drive_tx_loop_confirm").replace("{loop}", "OFF").replace("{speed}", "Max");
+        QCOMPARE(confirms, (QStringList{firstPrompt, speedPrompt}));
         QVERIFY(s.isDriving(s.current().id));
         QTRY_COMPARE(s.current().rxBytes, 8u);
         QVERIFY(!s.isDriving(s.current().id));

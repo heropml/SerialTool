@@ -327,7 +327,7 @@ void UpdateTools::refresh()
     description_->setStyleSheet(description_->styleSheet() + "margin-bottom:-2px;");
 #endif
     message_->setStyleSheet("color:" + uiColor("text") + ";background:transparent;font-size:11px;");
-    auto style = QStringLiteral(R"(
+    auto style = toolStyle(QStringLiteral(R"(
         QFrame#DialogCard {background:%1;border-radius:14px;}
         QPushButton#DialogPrimaryBtn, QPushButton#DialogGhostBtn {
             background:%2;color:white;border:0;border-radius:9px;font-family:'Segoe UI';
@@ -342,7 +342,7 @@ void UpdateTools::refresh()
             border:1px solid %9;background:%10;}
         QCheckBox::indicator:hover {border:1px solid %2;}
         QCheckBox::indicator:checked {background:%2;border:1px solid %2;}
-    )").arg(uiColor("card_bg"), uiColor("accent"), uiColor("accent_hover"), uiColor("accent_pressed"),
+    )")).arg(uiColor("card_bg"), uiColor("accent"), uiColor("accent_hover"), uiColor("accent_pressed"),
         uiColor("ghost_bg"), uiColor("text"), uiColor("ghost_hover"), uiColor("ghost_pressed"),
         uiColor("separator"), uiColor("input_bg"));
     if (isGlass())

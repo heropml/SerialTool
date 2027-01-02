@@ -231,7 +231,7 @@ CloseDialog::CloseDialog() : QDialog(nullptr, Qt::Dialog | Qt::FramelessWindowHi
     const auto add = [&](const QString &key, const QString &color, const QString &hover, int result) {
         auto *button = new QPushButton(trKey(key));
         button->setMinimumHeight(36);
-        button->setStyleSheet(QString("QPushButton{color:%1;background:%2;border:0;border-radius:9px;"
+        button->setStyleSheet(toolStyle("QPushButton{color:%1;background:%2;border:0;border-radius:9px;"
             "font:600 13px 'Segoe UI';padding:6px 12px} QPushButton:hover{background:%3}")
             .arg(result ? "#fff" : uiColor("text"), uiColor(color), uiColor(hover)));
         buttons->addWidget(button, 1);
